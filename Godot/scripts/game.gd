@@ -739,7 +739,7 @@ func _make_lab_model() -> Control:
 	camera.position = Vector3(5.6, 6.8, 7.0)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 6.2
-	camera.look_at(Vector3(0, 0.2, 0), Vector3.UP)
+	camera.look_at_from_position(camera.position, Vector3(0, 0.2, 0), Vector3.UP)
 	world.add_child(camera)
 	camera.current = true
 	if ResourceLoader.exists(MODEL_PATH):
