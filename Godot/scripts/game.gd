@@ -153,12 +153,10 @@ func _header() -> Control:
 	row.add_child(logo)
 	var brand := VBoxContainer.new()
 	brand.add_theme_constant_override("separation", 0)
+	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	brand.add_child(_label("深夜食堂　·　營養調查隊", 15 if compact else 19, INK))
 	brand.add_child(_label("食物中的養分與熱量計算", 10 if compact else 12, MUTED))
 	row.add_child(brand)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(spacer)
 	if not compact:
 		row.add_child(_stat("累積分數", "%d" % _total_score()))
 	row.add_child(_key_track())
@@ -167,6 +165,7 @@ func _header() -> Control:
 
 func _stat(caption: String, value: String) -> Control:
 	var box := VBoxContainer.new()
+	box.custom_minimum_size.x = 52
 	box.add_theme_constant_override("separation", 1)
 	box.add_child(_label(caption, 9, MUTED))
 	box.add_child(_label(value, 15, LIME))
@@ -181,13 +180,18 @@ func _key_track() -> Control:
 	row.add_theme_constant_override("separation", 3)
 	for i in range(4):
 		var done := level_scores[i] >= 0
-		var key := _label("✓" if done else "%02d" % (i + 1), 9, LIME_DARK if done else MUTED)
+		var key := _label("✓" if done else "%02d" % (i + 1), 8, LIME_DARK if done else MUTED)
 		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		var compact := get_viewport_rect().size.x < 760.0
-		key.custom_minimum_size = Vector2(20, 21) if compact else Vector2(25, 23)
+		key.custom_minimum_size = Vector2(12, 12)
 		var chip := PanelContainer.new()
-		chip.add_theme_stylebox_override("panel", _flat(LIME if done else PANEL_3, LINE, 5))
+		var chip_style := _flat(LIME if done else PANEL_3, LINE, 4)
+		chip_style.content_margin_left = 1
+		chip_style.content_margin_right = 1
+		chip_style.content_margin_top = 1
+		chip_style.content_margin_bottom = 1
+		chip.add_theme_stylebox_override("panel", chip_style)
 		chip.add_child(key)
 		row.add_child(chip)
 	box.add_child(row)
