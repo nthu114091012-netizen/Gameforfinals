@@ -1,10 +1,10 @@
-# Nutrition Lab Keys｜養分與熱量實驗室
+# 夜行食堂｜養分與熱量 KEY 任務
 
-七年級繁體中文營養教育遊戲。玩家逐關配對養分功能、設定熱量換算係數、組成並計算餐盤，最後比較兩份教學用示例標示。每關答對取得一把 KEY，完成後查看關卡分數與前後測答對題數變化。
+七年級繁體中文營養教育解謎遊戲。玩家跟著小燈與阿圓穿越四個夜間場景，逐關配對養分功能、設定熱量換算係數、組成並計算餐盤，最後比較兩份教學用示例標示。每關答對取得一把 KEY，完成後查看關卡分數與前後測答對題數變化。美術形式與原創素材說明見 [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md)。
 
 ## Play
 
-Online: https://nthu114091012-netizen.github.io/Gameforfinals/?v=repair1
+Online: https://nthu114091012-netizen.github.io/Gameforfinals/?v=night1
 
 The repository root page forwards to the complete exported `Godot/dist/` Web build. If GitHub Pages is not enabled yet, open the repository's **Settings → Pages**, select **Deploy from a branch**, choose `main` and `/(root)`, then save. GitHub will publish the game at the link above after deployment finishes.
 

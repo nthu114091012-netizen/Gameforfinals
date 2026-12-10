@@ -2,10 +2,10 @@ extends Control
 
 const FONT_PATH := "res://assets/fonts/NotoSansTC-VF.ttf"
 const MODEL_PATH := "res://assets/models/nutrition_plate_lab.glb"
-const BG := Color("101923")
-const PANEL := Color("192633")
-const PANEL_2 := Color("223340")
-const PANEL_3 := Color("273b48")
+const BG := Color("0c1118")
+const PANEL := Color("15212dee")
+const PANEL_2 := Color("1a2a34ee")
+const PANEL_3 := Color("243740ee")
 const LINE := Color("40535f")
 const INK := Color("eff5f2")
 const MUTED := Color("adbec4")
@@ -31,6 +31,13 @@ const NUTRIENT_NAMES := ["醣類", "蛋白質", "脂肪"]
 const FUNCTIONS := ["主要供應能量", "主要參與生長與修補", "能儲存能量並參與細胞結構"]
 const LEVEL_TITLES := ["養分搭搭看", "倍率配方", "能量餐盤", "雙盤比較"]
 const LEVEL_SUBTITLES := ["配對營養素與主要功能", "設定每公克熱量倍率", "組合餐盤並計算估算熱量", "比較兩份示例餐盤的數值"]
+const CHAPTERS := ["封存食材庫", "靜默爐房", "月光餐桌", "回聲秤廳"]
+const CHAPTER_NOTES := [
+	"翻找食材線索，辨認三大營養素的主要功能。",
+	"重新校準爐台倍率，讓每一克都換算正確。",
+	"把食材卡放上餐桌，逐步算出能量總和。",
+	"在回聲秤廳比較兩份餐盤，找出差值密碼。",
+]
 const FOODS := [
 	{"name":"燕麥碗", "c":30, "p":6, "f":4},
 	{"name":"豆腐小菜", "c":3, "p":12, "f":7},
@@ -95,6 +102,10 @@ func _render() -> void:
 	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(back)
+	var atmosphere: Control = preload("res://scripts/atmosphere_backdrop.gd").new()
+	atmosphere.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	atmosphere.set_chapter(current_level if phase in ["level", "level_done"] else -1)
+	add_child(atmosphere)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for edge in ["left", "right"]:
@@ -142,7 +153,7 @@ func _header() -> Control:
 	row.add_child(logo)
 	var brand := VBoxContainer.new()
 	brand.add_theme_constant_override("separation", 0)
-	brand.add_child(_label("營養實驗室　·　KEY 任務", 17 if compact else 22, INK))
+	brand.add_child(_label("深夜食堂　·　營養調查隊", 17 if compact else 22, INK))
 	brand.add_child(_label("食物中的養分與熱量計算", 11 if compact else 13, MUTED))
 	row.add_child(brand)
 	var spacer := Control.new()
@@ -185,32 +196,37 @@ func _key_track() -> Control:
 
 func _footer() -> Control:
 	var row := HBoxContainer.new()
-	row.add_child(_label("三大營養素熱量係數：醣類 4　·　蛋白質 4　·　脂肪 9 大卡／公克", 12, MUTED))
+	row.add_child(_label("調查隊雙人協作　·　單人即可操作", 12, MUTED))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
-	row.add_child(_label("不計時　·　依題目數據估算", 12, MUTED))
+	row.add_child(_label("不計時　·　醣 4 / 蛋白 4 / 脂肪 9 大卡／公克", 12, MUTED))
 	return row
 
 
 func _show_welcome(page: VBoxContainer) -> void:
-	page.add_child(_make_workspace("實驗任務　/　開始", _welcome_card()))
+	page.add_child(_make_workspace("序章　/　夜行食堂", _welcome_card()))
 
 
 func _welcome_card() -> Control:
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 13)
-	content.add_child(_label("把餐盤數字變成可讀的能量線索。", 25, INK))
-	content.add_child(_label("逐關配置、計算與比較示例餐盤。每道任務答對後取得一把 KEY，集齊四把解鎖成果報告。", 16, MUTED))
+	content.add_child(_label("凌晨的食堂，四座營養燈塔悄悄熄滅。", 25, INK))
+	content.add_child(_label("跟著小燈與阿圓穿越四個靜謐場景，找出食物標示裡的線索、修復燈塔，集齊四把 KEY。這是一場單人操作的雙夥伴解謎旅程。", 16, MUTED))
+	var crew := HBoxContainer.new()
+	crew.add_theme_constant_override("separation", 8)
+	crew.add_child(_crew_card("小燈　/　線索手", "找標示、找單位", TEAL))
+	crew.add_child(_crew_card("阿圓　/　計算手", "列算式、驗答案", AMBER))
+	content.add_child(crew)
 	var goals := _panel(PANEL_2)
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 8)
-	list.add_child(_label("本次實驗流程", 18, TEAL))
+	list.add_child(_label("四個場景　/　四個互動謎題", 18, TEAL))
 	for i in range(4):
-		list.add_child(_label("%02d　%s　·　%s" % [i + 1, LEVEL_TITLES[i], LEVEL_SUBTITLES[i]], 15, INK))
+		list.add_child(_label("%02d　%s　·　%s" % [i + 1, CHAPTERS[i], LEVEL_SUBTITLES[i]], 15, INK))
 	goals.add_child(_pad(list, 14, 16))
 	content.add_child(goals)
-	content.add_child(_label("開場與結束各有四題，題目不同但檢查相同概念。只呈現本次表現變化，不代表長期學習成效。", 13, MUTED))
+	content.add_child(_label("每關解題才會取得 KEY，並顯示本關分數。開場與結束各有四題，完成後查看這次的前後答題變化。", 13, MUTED))
 	content.add_child(_label("遊戲使用教學模擬標示，不收集姓名、體重或個人資料。", 13, MUTED))
 	if not feedback.is_empty():
 		content.add_child(_label(feedback, 13, TEAL))
@@ -219,6 +235,17 @@ func _welcome_card() -> Control:
 	actions.add_child(_button("學習重點與資料來源", _show_source_note, false))
 	content.add_child(actions)
 	return _panel_with(content)
+
+
+func _crew_card(role: String, task: String, accent: Color) -> Control:
+	var card := _panel(PANEL_2)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 3)
+	col.add_child(_label(role, 14, accent))
+	col.add_child(_label(task, 12, MUTED))
+	card.add_child(_pad(col, 9, 12))
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return card
 
 
 func _show_source_note() -> void:
@@ -246,7 +273,7 @@ func _show_assessment(page: VBoxContainer, is_post: bool) -> void:
 		content.add_child(_button(questions[index]["options"][option_index], _answer_assessment.bind(is_post, option_index), false))
 	if is_post:
 		content.add_child(_label("作答後將看到與開場答對題數的變化。", 13, MUTED))
-	page.add_child(_make_workspace("前後測　/　%02d" % (index + 1), _panel_with(content)))
+	page.add_child(_make_workspace("線索紀錄　/　%02d" % (index + 1), _panel_with(content)))
 
 
 func _answer_assessment(is_post: bool, answer: int) -> void:
@@ -294,7 +321,7 @@ func _show_level(page: VBoxContainer) -> void:
 	heading.add_child(_label("本關　%d / 100" % _current_score(), 15, LIME))
 	main.add_child(heading)
 	main.add_child(_label(LEVEL_SUBTITLES[current_level], 13, MUTED))
-	main.add_child(_make_workspace("LAB MODULE　/　0%d" % (current_level + 1), _level_card()))
+	main.add_child(_make_workspace("%02d　/　%s" % [current_level + 1, CHAPTERS[current_level]], _level_card()))
 	page.add_child(main)
 
 
@@ -576,11 +603,12 @@ func _show_level_done(page: VBoxContainer) -> void:
 	content.add_child(_label("KEY %02d　已解鎖" % (current_level + 1), 14, LIME))
 	content.add_child(_label("%s　·　任務完成" % LEVEL_TITLES[current_level], 23, INK))
 	content.add_child(_label("本關得分　%d / 100" % level_scores[current_level], 24, LIME))
+	content.add_child(_label("%s 的營養燈塔重新亮起。" % CHAPTERS[current_level], 14, AMBER))
 	content.add_child(_label(feedback, 15, TEAL))
 	content.add_child(_label("你可以查看算式理由，再前往下一關。", 13, MUTED))
 	var next_text := "查看進步成果" if current_level == 3 else "前往下一關"
 	content.add_child(_button(next_text, _advance, true))
-	page.add_child(_make_workspace("MISSION CLEAR　/　KEY %02d" % (current_level + 1), _panel_with(content)))
+	page.add_child(_make_workspace("區域修復　/　KEY %02d" % (current_level + 1), _panel_with(content)))
 
 
 func _advance() -> void:
@@ -598,7 +626,7 @@ func _show_summary(page: VBoxContainer) -> void:
 	content.add_theme_constant_override("separation", 9)
 	var delta := posttest_score - baseline_score
 	var delta_text := "+%d 題" % delta if delta >= 0 else "%d 題" % delta
-	content.add_child(_label("實驗成果　·　四把 KEY 全數取得", 22, LIME))
+	content.add_child(_label("調查成果　·　四座營養燈塔全數點亮", 22, LIME))
 	content.add_child(_label("前測　%d / 4　 →　後測　%d / 4　·　變化 %s" % [baseline_score, posttest_score, delta_text], 19, INK))
 	content.add_child(_label("前後測題目不同但概念相對應；這是本次答題表現變化，不能單獨證明長期學習成效。", 12, MUTED))
 	var grid := GridContainer.new()
@@ -618,7 +646,7 @@ func _show_summary(page: VBoxContainer) -> void:
 	actions.add_child(_button("重新開始", _restart, true))
 	actions.add_child(_button("回到實驗室首頁", _go_home, false))
 	content.add_child(actions)
-	page.add_child(_make_workspace("RESULTS　/　本次概念檢視", _panel_with(content)))
+	page.add_child(_make_workspace("終章　/　本次任務紀錄", _panel_with(content)))
 
 
 func _restart() -> void:
@@ -678,6 +706,8 @@ func _make_workspace(caption: String, mission: Control) -> Control:
 	var left_content := VBoxContainer.new()
 	left_content.add_theme_constant_override("separation", 9)
 	left_content.add_child(_label(caption, 12, TEAL))
+	if phase in ["level", "level_done"]:
+		left_content.add_child(_label(CHAPTER_NOTES[current_level], 13, MUTED))
 	left_content.add_child(_make_lab_model())
 	left_content.add_child(_label("ENERGY FACTORS", 11, MUTED))
 	left_content.add_child(_formula_card("醣類　× 4", "大卡／公克", LIME))
