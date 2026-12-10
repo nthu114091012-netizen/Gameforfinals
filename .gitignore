@@ -1,0 +1,15 @@
+# Godot editor cache and per-user state
+Godot/.godot/
+Godot/.import/
+Godot/user://
+
+# Import sidecars are unnecessary in the exported Web package
+Godot/dist/*.import
+
+# Blender transient files and backups
+Blender/*.blend1
+Blender/*.blend2
+Blender/*.tmp
+
+# Local process diagnostics
+Godot/serve-error.log
