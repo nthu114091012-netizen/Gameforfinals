@@ -109,9 +109,9 @@ func _render() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for edge in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + edge, 24)
-	margin.add_theme_constant_override("margin_top", 16)
-	margin.add_theme_constant_override("margin_bottom", 14)
+		margin.add_theme_constant_override("margin_" + edge, 18)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
 	add_child(margin)
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 12)
@@ -143,18 +143,18 @@ func _render() -> void:
 func _header() -> Control:
 	var panel := _panel(PANEL)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	panel.add_child(_pad(row, 11, 14))
+	row.add_theme_constant_override("separation", 8)
+	panel.add_child(_pad(row, 7, 10))
 	var compact := get_viewport_rect().size.x < 760.0
-	var logo := _label("N", 22 if compact else 28, LIME)
-	logo.custom_minimum_size = Vector2(32, 36) if compact else Vector2(48, 48)
+	var logo := _label("N", 18 if compact else 22, LIME)
+	logo.custom_minimum_size = Vector2(26, 28) if compact else Vector2(34, 34)
 	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	logo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(logo)
 	var brand := VBoxContainer.new()
 	brand.add_theme_constant_override("separation", 0)
-	brand.add_child(_label("深夜食堂　·　營養調查隊", 17 if compact else 22, INK))
-	brand.add_child(_label("食物中的養分與熱量計算", 11 if compact else 13, MUTED))
+	brand.add_child(_label("深夜食堂　·　營養調查隊", 15 if compact else 19, INK))
+	brand.add_child(_label("食物中的養分與熱量計算", 10 if compact else 12, MUTED))
 	row.add_child(brand)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -168,26 +168,26 @@ func _header() -> Control:
 func _stat(caption: String, value: String) -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 1)
-	box.add_child(_label(caption, 11, MUTED))
-	box.add_child(_label(value, 21, LIME))
+	box.add_child(_label(caption, 9, MUTED))
+	box.add_child(_label(value, 15, LIME))
 	return box
 
 
 func _key_track() -> Control:
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 3)
-	box.add_child(_label("KEYS", 10, MUTED))
+	box.add_theme_constant_override("separation", 2)
+	box.add_child(_label("KEY", 9, MUTED))
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
+	row.add_theme_constant_override("separation", 3)
 	for i in range(4):
 		var done := level_scores[i] >= 0
-		var key := _label("✓" if done else "%02d" % (i + 1), 11, LIME_DARK if done else MUTED)
+		var key := _label("✓" if done else "%02d" % (i + 1), 9, LIME_DARK if done else MUTED)
 		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		var compact := get_viewport_rect().size.x < 760.0
-		key.custom_minimum_size = Vector2(26, 27) if compact else Vector2(34, 30)
+		key.custom_minimum_size = Vector2(20, 21) if compact else Vector2(25, 23)
 		var chip := PanelContainer.new()
-		chip.add_theme_stylebox_override("panel", _flat(LIME if done else PANEL_3, LINE, 7))
+		chip.add_theme_stylebox_override("panel", _flat(LIME if done else PANEL_3, LINE, 5))
 		chip.add_child(key)
 		row.add_child(chip)
 	box.add_child(row)
@@ -318,7 +318,7 @@ func _show_level(page: VBoxContainer) -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(spacer)
-	heading.add_child(_label("本關　%d / 100" % _current_score(), 15, LIME))
+	heading.add_child(_label("本關　%d / 100" % _current_score(), 12, LIME))
 	main.add_child(heading)
 	main.add_child(_label(LEVEL_SUBTITLES[current_level], 13, MUTED))
 	main.add_child(_make_workspace("%02d　/　%s" % [current_level + 1, CHAPTERS[current_level]], _level_card()))
@@ -700,8 +700,8 @@ func _make_workspace(caption: String, mission: Control) -> Control:
 	outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var left := _panel(PANEL)
-	left.custom_minimum_size = Vector2(300, 0)
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.custom_minimum_size = Vector2(260, 0)
+	left.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if get_viewport_rect().size.x >= 960.0 else Control.SIZE_EXPAND_FILL
 	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var left_content := VBoxContainer.new()
 	left_content.add_theme_constant_override("separation", 9)
@@ -721,7 +721,7 @@ func _make_workspace(caption: String, mission: Control) -> Control:
 	outer.add_child(left)
 	mission.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mission.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	mission.custom_minimum_size = Vector2(550, 0) if get_viewport_rect().size.x >= 960.0 else Vector2(0, 0)
+	mission.custom_minimum_size = Vector2(640, 0) if get_viewport_rect().size.x >= 960.0 else Vector2(0, 0)
 	outer.add_child(mission)
 	return outer
 
@@ -740,12 +740,12 @@ func _formula_card(title: String, unit: String, color: Color) -> Control:
 
 func _make_lab_model() -> Control:
 	var shell := _panel(PANEL_2)
-	shell.custom_minimum_size = Vector2(250, 210)
+	shell.custom_minimum_size = Vector2(230, 210)
 	var view := SubViewportContainer.new()
 	view.stretch = true
 	view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	view.custom_minimum_size = Vector2(260, 210)
+	view.custom_minimum_size = Vector2(230, 210)
 	var sub := SubViewport.new()
 	sub.size = Vector2i(720, 520)
 	sub.render_target_update_mode = SubViewport.UPDATE_ALWAYS
