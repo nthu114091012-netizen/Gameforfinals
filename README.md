@@ -4,7 +4,11 @@
 
 ## Play
 
-Use the complete exported `Godot/dist/` folder. On Windows, launch `Godot/開啟遊戲.bat`; the launcher serves the Web build locally and opens the browser. If the local server cannot start, it falls back to the installed Godot desktop application. Do not open `index.html` directly with `file://`.
+Online: https://nthu114091012-netizen.github.io/Gameforfinals/
+
+The repository root page forwards to the complete exported `Godot/dist/` Web build. If GitHub Pages is not enabled yet, open the repository's **Settings → Pages**, select **Deploy from a branch**, choose `main` and `/(root)`, then save. GitHub will publish the game at the link above after deployment finishes.
+
+On Windows, you can also launch `Godot/開啟遊戲.bat` to serve the Web build locally. If the local server cannot start, it falls back to the installed Godot desktop application. Do not open the Godot export's `index.html` directly with `file://`.
 
 ## Project contents
 
