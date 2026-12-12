@@ -43,6 +43,7 @@ var nutrient_found := false
 var recipe: Dictionary = {}
 var cooked := false
 var served := false
+var serve_errors := 0
 var message_timer := 0.0
 var camera_goal := Vector3.ZERO
 var camera_target := Vector3.ZERO
@@ -497,13 +498,17 @@ func _serve_meal() -> void:
 	var has_veg := recipe.has("花椰菜")
 	var has_carb := recipe.has("白飯") or recipe.has("地瓜")
 	if not balanced or not has_veg or not has_carb:
+		serve_errors += 1
+		score2 = maxi(60, 100 - serve_errors * 10)
 		var missing: Array[String] = []
 		if not balanced: missing.append("蛋白質食材")
 		if not has_carb: missing.append("主食")
 		if not has_veg: missing.append("蔬菜")
-		_show_toast("客人提醒：餐點還缺少「%s」，調整餐盤再送來吧。" % "、".join(missing))
+		_show_toast("客人提醒：餐點還缺少「%s」，調整餐盤再送來吧。這次料理暫得 %d 分。" % ["、".join(missing), score2])
+		_update_hud()
+		_save_progress()
 		return
-	score2 = 60 + (20 if balanced else 0) + (10 if has_veg else 0) + (10 if has_carb else 0)
+	score2 = maxi(60, 100 - serve_errors * 10)
 	served = true
 	_play_sfx("service_bell")
 	_show_toast("客人滿意地點頭！蛋白質 %.1f g、脂質 %.1f g、醣類 %.1f g。料理得分 %d。按 J 查看進步成果。" % [p, f, c, score2])
@@ -547,6 +552,7 @@ func _save_progress() -> void:
 	cfg.set_value("progress", "recipe", recipe)
 	cfg.set_value("progress", "cooked", cooked)
 	cfg.set_value("progress", "served", served)
+	cfg.set_value("progress", "serve_errors", serve_errors)
 	cfg.save(SAVE_PATH)
 
 
@@ -596,6 +602,7 @@ func _load_progress() -> void:
 	recipe = cfg.get_value("progress", "recipe", {})
 	cooked = bool(cfg.get_value("progress", "cooked", false))
 	served = bool(cfg.get_value("progress", "served", false))
+	serve_errors = int(cfg.get_value("progress", "serve_errors", 0))
 
 
 func _panel(parent: Control, rect: Rect2, color: Color) -> PanelContainer:
