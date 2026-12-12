@@ -887,7 +887,7 @@ func _trigger_event() -> void:
 		"fuse":
 			event_label = "突發狀況：爐台跳電！到配電箱檢查並安全復電。"
 			event_pos = Vector3(1.8, 1.0, -4.2)
-		equipment_condition = 35
+			equipment_condition = 35
 		"supplier":
 			event_label = "突發事件：食材商提前送貨！去冰箱驗收，鮭魚與香菇限時免費補貨。"
 			event_pos = Vector3(7.0, 1.0, -4.6)
@@ -1064,14 +1064,14 @@ func _guide_goal() -> Dictionary:
 	if level == 1:
 		kind = "guest" if not talked else "note" if not nutrient_found else "counter"
 	elif not order_taken:
-		var guest := CUSTOMERS[served_customers]
+		var guest: Dictionary = CUSTOMERS[served_customers]
 		return {"pos":guest.pos + Vector3(0, 0.8, 0)}
 	elif not cooked and recipe.is_empty():
 		kind = "fridge"
 	elif not cooked:
 		kind = "counter"
 	else:
-		var customer := CUSTOMERS[served_customers]
+		var customer: Dictionary = CUSTOMERS[served_customers]
 		return {"pos":customer.pos + Vector3(0, 0.8, 0.65)}
 	for item in interactables:
 		if item.kind == kind:
