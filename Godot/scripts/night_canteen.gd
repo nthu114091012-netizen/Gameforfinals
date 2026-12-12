@@ -4,12 +4,20 @@ extends Node3D
 const SAVE_PATH := "user://night_canteen_progress.cfg"
 const FONT_PATH := "res://assets/fonts/NotoSansTC-VF.ttf"
 const FOOD := [
-	{"name":"白飯", "emoji":"🍚", "c":41.0, "p":3.1, "f":0.3, "color":Color("f3ead5")},
-	{"name":"雞胸肉", "emoji":"🍗", "c":0.0, "p":23.3, "f":2.1, "color":Color("e7b982")},
-	{"name":"雞蛋", "emoji":"🥚", "c":1.6, "p":12.7, "f":8.9, "color":Color("f2d271")},
-	{"name":"板豆腐", "emoji":"⬜", "c":1.9, "p":9.6, "f":5.5, "color":Color("f6f1dc")},
-	{"name":"花椰菜", "emoji":"🥦", "c":6.5, "p":3.4, "f":0.4, "color":Color("78a96b")},
-	{"name":"地瓜", "emoji":"🍠", "c":27.8, "p":1.3, "f":0.2, "color":Color("ca8865")},
+	{"name":"白飯", "emoji":"🍚", "c":41.0, "p":3.1, "f":0.3, "color":Color("f3ead5"), "group":"carb"},
+	{"name":"雞胸肉", "emoji":"🍗", "c":0.0, "p":23.3, "f":2.1, "color":Color("e7b982"), "group":"protein"},
+	{"name":"雞蛋", "emoji":"🥚", "c":1.6, "p":12.7, "f":8.9, "color":Color("f2d271"), "group":"protein"},
+	{"name":"板豆腐", "emoji":"⬜", "c":1.9, "p":9.6, "f":5.5, "color":Color("f6f1dc"), "group":"protein"},
+	{"name":"花椰菜", "emoji":"🥦", "c":6.5, "p":3.4, "f":0.4, "color":Color("78a96b"), "group":"veg"},
+	{"name":"地瓜", "emoji":"🍠", "c":27.8, "p":1.3, "f":0.2, "color":Color("ca8865"), "group":"carb"},
+	{"name":"鮭魚", "emoji":"🐟", "c":0.0, "p":20.2, "f":14.9, "color":Color("f18a72"), "group":"protein", "cost":42, "new":true},
+	{"name":"香菇", "emoji":"🍄", "c":4.9, "p":2.4, "f":0.1, "color":Color("a87754"), "group":"veg", "cost":24, "new":true},
+]
+const CUSTOMERS := [
+	{"name":"阿凱", "shirt":Color("397fa6"), "pos":Vector3(-5.4, 0.0, -0.5), "request":"運動後想補充蛋白質，配一點主食和蔬菜。", "needs":["protein", "carb", "veg"], "pay":70},
+	{"name":"小芸", "shirt":Color("ce6f72"), "pos":Vector3(5.5, 0.0, 2.8), "request":"想吃魚或豆蛋類，還想搭配一份蔬菜。", "needs":["protein", "veg"], "pay":62},
+	{"name":"阿哲", "shirt":Color("806bc0"), "pos":Vector3(-2.4, 0.0, 4.05), "request":"今天想吃植物系的主食與蔬菜，試試不同搭配。", "needs":["carb", "veg"], "pay":58},
+	{"name":"奶奶", "shirt":Color("d49349"), "pos":Vector3(5.3, 0.0, 5.05), "request":"幫我準備有主食和蛋白質食材的暖心餐點。", "needs":["protein", "carb"], "pay":66},
 ]
 const ROOM_W := 18.0
 const ROOM_D := 13.0
@@ -21,12 +29,14 @@ const MINT := Color("67b9a8")
 const CREAM := Color("f1d99d")
 
 var player: CharacterBody3D
+var player_visual: Node3D
 var camera: Camera3D
 var hud: CanvasLayer
 var prompt_label: Label
 var status_label: Label
 var journal_panel: PanelContainer
 var cook_panel: PanelContainer
+var market_panel: PanelContainer
 var toast_label: Label
 var guide_label: Label
 var progress_label: Label
@@ -53,6 +63,22 @@ var message_timer := 0.0
 var camera_goal := Vector3.ZERO
 var camera_target := Vector3.ZERO
 var camera_zoom_goal := 0.0
+var restaurant_cash := 180
+var ingredient_stock: Dictionary = {}
+var served_customers := 0
+var order_scores: Array[int] = []
+var order_taken := false
+var equipment_condition := 100
+var active_event := ""
+var event_label := ""
+var event_pos := Vector3.ZERO
+var event_sign: Label3D
+var event_visual: Node3D
+var event_step := 0
+var event_bag: Array[String] = []
+var completed_events := 0
+var shift_elapsed := 0.0
+var customer_nodes: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -62,6 +88,7 @@ func _ready() -> void:
 	_build_player()
 	_build_ui()
 	_update_hud()
+	_save_progress()
 
 
 func _process(delta: float) -> void:
@@ -74,17 +101,28 @@ func _process(delta: float) -> void:
 		camera.quaternion = camera.quaternion.slerp(Basis.from_euler(camera_target).get_rotation_quaternion(), 1.0 - exp(-delta * 2.8))
 		camera.size = lerpf(camera.size, camera_zoom_goal, 1.0 - exp(-delta * 2.8))
 	else:
+		if is_instance_valid(player_visual):
+			var moving := Vector2(player.velocity.x, player.velocity.z).length() > 0.2
+			var bob := sin(float(Time.get_ticks_msec()) * (0.018 if moving else 0.006)) * (0.045 if moving else 0.012)
+			player_visual.position.y = lerpf(player_visual.position.y, bob, 1.0 - exp(-delta * 12.0))
+		for i in range(customer_nodes.size()):
+			customer_nodes[i].position.y = sin(float(Time.get_ticks_msec()) * 0.0015 + float(i) * 1.7) * 0.018
 		var desired := player.global_position + Vector3(8.0, 13.0, 9.0)
 		camera.global_position = camera.global_position.lerp(desired, 1.0 - exp(-delta * 5.0))
 		var look_direction := (player.global_position + Vector3(0, 1.0, 0) - camera.global_position).normalized()
 		camera.quaternion = camera.quaternion.slerp(Basis.looking_at(look_direction, Vector3.UP).get_rotation_quaternion(), 1.0 - exp(-delta * 5.0))
 		camera.size = lerpf(camera.size, camera_zoom_goal, 1.0 - exp(-delta * 5.0))
 		_update_waypoint(delta)
-	_scan_interaction()
+		if not (is_instance_valid(journal_panel) and journal_panel.visible) and not (is_instance_valid(market_panel) and market_panel.visible):
+			_scan_interaction()
+			if level >= 2 and not served:
+				shift_elapsed += delta
+				if shift_elapsed > 92.0 and active_event.is_empty() and served_customers == 0:
+					_trigger_event()
 
 
 func _physics_process(_delta: float) -> void:
-	if mode != "explore":
+	if mode != "explore" or (is_instance_valid(market_panel) and market_panel.visible):
 		return
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := Vector3(input_dir.x, 0, input_dir.y)
@@ -103,6 +141,10 @@ func _physics_process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(market_panel) and market_panel.visible:
+		if event.is_action_pressed("ui_cancel"):
+			market_panel.hide()
+		return
 	if event.is_action_pressed("interact") and mode == "explore":
 		_interact()
 	elif event.is_action_pressed("journal"):
@@ -110,6 +152,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel"):
 		if mode == "cook":
 			_exit_cook()
+		elif market_panel.visible:
+			market_panel.hide()
 		elif journal_panel.visible:
 			journal_panel.hide()
 	elif event.is_action_pressed("cook_action") and mode == "cook":
@@ -160,9 +204,18 @@ func _build_world() -> void:
 	_add_box("吧台薄荷檯面", Vector3(0, 1.34, -3.7), Vector3(8.55, 0.12, 1.05), MINT, false)
 	_add_furniture("廚房料理檯", Vector3(0, 0.8, -5.0), Vector3(7.5, 1.6, 0.8), Color("bd7042"))
 	_add_box("廚房青綠檯面", Vector3(0, 1.62, -5.0), Vector3(7.55, 0.12, 0.84), Color("64b8a4"), false)
-	_add_furniture("客人桌", Vector3(-5.5, 0.55, -1.4), Vector3(2.5, 1.1, 1.5), WOOD)
+	_add_dining_table("靠窗木桌", Vector3(-5.5, 0, -1.4), Vector2(2.5, 1.5), WOOD)
 	_add_box("客桌暖色桌巾", Vector3(-5.5, 1.12, -1.4), Vector3(2.35, 0.08, 1.38), Color("d87d52"), false)
 	_add_furniture("客人椅", Vector3(-5.5, 0.25, 0.0), Vector3(1.3, 0.5, 0.8), Color("a85b39"))
+	_add_dining_table("窗邊圓桌", Vector3(5.5, 0, 1.7), Vector2(1.9, 1.6), Color("79513b"))
+	_add_box("窗邊薄荷桌巾", Vector3(5.5, 1.12, 1.7), Vector3(1.82, 0.08, 1.52), Color("b4d5a3"), false)
+	_add_dining_table("角落圓桌", Vector3(-2.4, 0, 3.0), Vector2(1.9, 1.6), Color("79513b"))
+	_add_box("角落金黃桌巾", Vector3(-2.4, 1.12, 3.0), Vector3(1.82, 0.08, 1.52), Color("e7b96b"), false)
+	_add_dining_table("門邊長桌", Vector3(5.3, 0, 4.0), Vector2(2.0, 1.5), Color("79513b"))
+	_add_box("門邊藍綠桌巾", Vector3(5.3, 1.12, 4.0), Vector3(1.92, 0.08, 1.42), Color("72b9ab"), false)
+	_add_furniture("薄荷色客椅", Vector3(5.5, 0.28, 3.75), Vector3(0.9, 0.56, 0.62), Color("56978a"))
+	_add_furniture("金色客椅", Vector3(-2.4, 0.28, 4.75), Vector3(0.9, 0.56, 0.62), Color("b77b41"))
+	_add_box("入口暖色地毯", Vector3(0, 0.035, 4.65), Vector3(3.5, 0.06, 1.3), Color("9b5842"), false)
 	_add_furniture("食材桌", Vector3(5.6, 0.45, -1.2), Vector3(2.6, 0.9, 1.5), Color("8c593b"))
 	_add_box("冰藍食材桌面", Vector3(5.6, 0.94, -1.2), Vector3(2.65, 0.1, 1.55), Color("8dc8b7"), false)
 	# 夜窗、窗外月亮與燈籠
@@ -184,13 +237,16 @@ func _build_world() -> void:
 	_add_prop("烤箱", Vector3(4.1, 1.1, -4.95), Vector3(1.1, 1.2, 0.9), Color("575b60"))
 	_add_prop("營養筆記", Vector3(-6.4, 1.15, -2.25), Vector3(0.72, 0.06, 0.55), Color("e8d7a9"))
 	_add_prop("六大類圖表", Vector3(4.0, 2.5, -6.1), Vector3(1.8, 1.0, 0.06), Color("cfaa69"))
+	_add_prop("收銀台與採購簿", Vector3(6.4, 0.8, -0.5), Vector3(1.15, 1.6, 0.85), Color("ad6740"))
+	_add_box("收銀台薄荷檯面", Vector3(6.4, 1.62, -0.5), Vector3(1.2, 0.12, 0.9), MINT, false)
+	_add_sphere("收銀鈴", Vector3(6.4, 1.76, -0.5), 0.13, GOLD)
 	for burner_x in [-2.0, 0.0, 2.0]:
 		_add_cylinder("爐台火圈", Vector3(burner_x, 1.71, -5.0), 0.34, 0.05, Color("36383c"))
 		_add_cylinder("爐火中心", Vector3(burner_x, 1.745, -5.0), 0.17, 0.035, Color("e27e46"))
 	_add_box("抽油煙機", Vector3(0, 2.65, -5.72), Vector3(2.2, 0.35, 0.8), Color("697d7a"), false)
 	food_visual_root = Node3D.new()
 	food_visual_root.name = "本次料理食材模型"
-	food_visual_root.position = Vector3(-1.7, 1.42, -3.5)
+	food_visual_root.position = Vector3(-1.7, 1.78, -3.5)
 	add_child(food_visual_root)
 	var dish_scene := load("res://assets/models/night_canteen_food.glb") as PackedScene
 	if dish_scene:
@@ -199,21 +255,39 @@ func _build_world() -> void:
 		dish.position = Vector3(2.8, 1.0, -1.2)
 		dish.scale = Vector3(0.52, 0.52, 0.52)
 		add_child(dish)
-	_add_character("客人", Vector3(-5.4, 0.0, -0.5), Color("397fa6"), false)
+	customer_nodes.append(_add_character(CUSTOMERS[0].name, CUSTOMERS[0].pos, CUSTOMERS[0].shirt, false))
+	for i in range(1, CUSTOMERS.size()):
+		var customer: Dictionary = CUSTOMERS[i]
+		customer_nodes.append(_add_character(customer.name, customer.pos, customer.shirt, false))
 	_register("與客人交談", Vector3(-5.4, 0.8, -0.5), 1.7, "guest")
+	for i in range(1, CUSTOMERS.size()):
+		var customer: Dictionary = CUSTOMERS[i]
+		var guest_contact: Dictionary = {"name":"與%s交談" % customer.name, "pos":customer.pos + Vector3(0, 0.8, 0), "range":1.8, "kind":"customer", "customer_index":i}
+		interactables.append(guest_contact)
 	_register("閱讀營養筆記", Vector3(-6.4, 1.3, -2.25), 1.5, "note")
 	_register("查看六大類圖表", Vector3(4.0, 2.5, -5.7), 2.0, "chart")
 	_register("查看冰箱食材", Vector3(7.0, 0.9, -4.6), 2.0, "fridge")
 	_register("前往料理吧檯", Vector3(0.0, 1.7, -3.8), 1.9, "counter")
-	_register("送餐給客人", Vector3(-5.5, 0.9, -1.6), 1.9, "serve")
+	interactables.append({"name":"送餐給阿凱", "pos":CUSTOMERS[0].pos + Vector3(0, 0.8, 0.65), "range":1.9, "kind":"serve", "customer_index":0})
+	for i in range(1, CUSTOMERS.size()):
+		var customer: Dictionary = CUSTOMERS[i]
+		var serve_contact: Dictionary = {"name":"送餐給%s" % customer.name, "pos":customer.pos + Vector3(0, 0.8, 0.65), "range":1.9, "kind":"serve", "customer_index":i}
+		interactables.append(serve_contact)
+	_register("查看採購與設備維修", Vector3(6.3, 1.0, -0.5), 1.8, "register")
 	_build_waypoint_marker()
+	if not active_event.is_empty():
+		interactables.append({"name":"⚡ 處理突發狀況", "pos":event_pos, "range":2.0, "kind":"event"})
+		_add_event_marker()
 
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
 	player.position = Vector3(0, 0.1, 4.3)
-	_build_chibi_visual(player, "老闆", Color("e88443"), true)
+	player_visual = Node3D.new()
+	player_visual.name = "角色細節模型"
+	player.add_child(player_visual)
+	_build_chibi_visual(player_visual, "老闆", Color("e88443"), true)
 	var collider := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.32
@@ -269,12 +343,12 @@ func _build_ui() -> void:
 	score_box.offset_left = -370
 	score_box.offset_top = 18
 	score_box.offset_right = -18
-	score_box.offset_bottom = 128
+	score_box.offset_bottom = 218
 	var sv := VBoxContainer.new()
 	sv.add_theme_constant_override("separation", 6)
 	score_box.add_child(sv)
 	sv.add_child(_label("🏅 關卡成績", 19, GOLD))
-	var score := _label("第 1 關  %d 分\n第 2 關  %d 分" % [score1, score2], 18, TEAL)
+	var score := _label("營業金　$%d\n調查關　%d 分\n訂單 1　—　訂單 2　—\n訂單 3　—　訂單 4　—" % [restaurant_cash, score1], 16, TEAL)
 	score.name = "ScoreLabel"
 	sv.add_child(score)
 	var controls := _panel(root, Rect2(18, -106, 500, 88), Color(0.08, 0.1, 0.12, 0.94))
@@ -295,6 +369,8 @@ func _build_ui() -> void:
 	journal_panel.hide()
 	cook_panel = _build_cook_panel(root)
 	cook_panel.hide()
+	market_panel = _build_market_panel(root)
+	market_panel.hide()
 
 
 func _build_journal(root: Control) -> PanelContainer:
@@ -332,8 +408,11 @@ func _build_cook_panel(root: Control) -> PanelContainer:
 	for i in range(FOOD.size()):
 		var row := HBoxContainer.new()
 		var info: Dictionary = FOOD[i]
-		var add := _button("＋ %s　P %.1f／F %.1f／C %.1f" % [info.name, info.p, info.f, info.c], func(): _add_food(i))
+		var stock := int(ingredient_stock.get(info.name, 0))
+		var add := _button("＋ %s　P %.1f／F %.1f／C %.1f　庫存 %d g" % [info.name, info.p, info.f, info.c, stock], func(): _add_food(i))
+		add.name = "FoodButton%d" % i
 		add.custom_minimum_size = Vector2(350, 45)
+		add.disabled = stock < 50
 		row.add_child(add)
 		list.add_child(row)
 	var right := VBoxContainer.new()
@@ -356,10 +435,91 @@ func _build_cook_panel(root: Control) -> PanelContainer:
 	return p
 
 
+func _build_market_panel(root: Control) -> PanelContainer:
+	var p := _panel(root, Rect2(0, 0, 700, 660), Color(0.07, 0.09, 0.1, 0.98))
+	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 8)
+	p.add_child(outer)
+	outer.add_child(_label("🧾 食堂收銀台｜採購與修繕", 26, GOLD))
+	var account := _label("", 18, TEAL)
+	account.name = "MarketAccount"
+	outer.add_child(account)
+	outer.add_child(_label("把服務客人的營業金用於修理爐台，或進貨解鎖新食材。", 15, INK))
+	var repair := _button("", _repair_equipment)
+	repair.name = "RepairButton"
+	outer.add_child(repair)
+	outer.add_child(_label("今日進貨單｜每次補貨 200 g。新食材首次採購會解鎖。", 16, CREAM))
+	var list := VBoxContainer.new()
+	list.name = "MarketList"
+	list.add_theme_constant_override("separation", 3)
+	outer.add_child(list)
+	for i in range(FOOD.size()):
+		var button := _button("", _buy_ingredient.bind(i))
+		button.name = "MarketFood%d" % i
+		button.custom_minimum_size.y = 38
+		list.add_child(button)
+	outer.add_child(_button("收起採購單（Esc）", func(): market_panel.hide()))
+	return p
+
+
+func _update_market_ui() -> void:
+	if not is_instance_valid(market_panel): return
+	var account := market_panel.find_child("MarketAccount", true, false) as Label
+	account.text = "可用營業金　$%d　　設備狀況　%d%%　　已服務 %d / %d" % [restaurant_cash, equipment_condition, served_customers, CUSTOMERS.size()]
+	var repair := market_panel.find_child("RepairButton", true, false) as Button
+	repair.text = "🔧 維修爐台與抽風設備　$55　（目前狀況 %d%%）" % equipment_condition
+	repair.disabled = equipment_condition >= 95 or restaurant_cash < 55
+	for i in range(FOOD.size()):
+		var item: Dictionary = FOOD[i]
+		var button := market_panel.find_child("MarketFood%d" % i, true, false) as Button
+		var stock := int(ingredient_stock.get(item.name, 0))
+		var price := int(item.get("cost", 38)) if bool(item.get("new", false)) else 20
+		var suffix := "（首次解鎖）" if bool(item.get("new", false)) and stock == 0 else ""
+		button.text = "%s %s　庫存 %d g　｜進貨 200 g　$%d %s" % [item.emoji, item.name, stock, price, suffix]
+		button.disabled = restaurant_cash < price
+
+
+func _open_market() -> void:
+	_update_market_ui()
+	market_panel.show()
+	_show_toast("採購小提醒：服務客人可以賺取營業金；修爐台能提升料理品質，進貨可補足食材。")
+
+
+func _repair_equipment() -> void:
+	if equipment_condition >= 95 or restaurant_cash < 55: return
+	restaurant_cash -= 55
+	equipment_condition = 100
+	_update_market_ui()
+	_update_hud()
+	_save_progress()
+	_show_toast("設備修繕完成！爐台恢復 100%，接下來的料理可取得完整品質分。")
+
+
+func _buy_ingredient(index: int) -> void:
+	var item: Dictionary = FOOD[index]
+	var key: String = item.name
+	var stock := int(ingredient_stock.get(key, 0))
+	var price := int(item.get("cost", 38)) if bool(item.get("new", false)) else 20
+	if restaurant_cash < price:
+		_show_toast("營業金不足；先完成送餐，累積收入後再採購。")
+		return
+	restaurant_cash -= price
+	ingredient_stock[key] = stock + 200
+	_update_market_ui()
+	_update_hud()
+	_save_progress()
+	_show_toast("進貨完成：%s 200 g，剩餘營業金 $%d。" % [key, restaurant_cash])
+
+
 func _add_food(index: int) -> void:
 	var food: Dictionary = FOOD[index]
 	var key: String = food.name
+	if int(ingredient_stock.get(key, 0)) < 50:
+		_show_toast("%s 庫存不足！到收銀台進貨，或改用其他食材。" % key)
+		return
 	recipe[key] = int(recipe.get(key, 0)) + 50
+	ingredient_stock[key] = int(ingredient_stock.get(key, 0)) - 50
 	cooked = false
 	_update_recipe_ui()
 	_show_toast("加入 %s 50 g；數值已即時更新" % key)
@@ -371,6 +531,7 @@ func _remove_food(food_name: String) -> void:
 		recipe.erase(food_name)
 	else:
 		recipe[food_name] = amount
+	ingredient_stock[food_name] = int(ingredient_stock.get(food_name, 0)) + 50
 	cooked = false
 	_update_recipe_ui()
 
@@ -392,15 +553,7 @@ func _update_recipe_ui() -> void:
 		row.add_child(_button("− 50 g", func(): _remove_food(name)))
 		list.add_child(row)
 		var data := _food_by_name(name)
-		var token := MeshInstance3D.new()
-		var token_mesh := SphereMesh.new()
-		token_mesh.radius = 0.28
-		token_mesh.height = 0.34
-		token.mesh = token_mesh
-		token.position = Vector3(float(food_index % 5) * 0.78, 0.10, -float(food_index / 5) * 0.72)
-		token.scale = Vector3.ONE * clampf(0.7 + float(recipe[name]) / 300.0, 0.8, 1.6)
-		token.material_override = _mat(data.color)
-		food_visual_root.add_child(token)
+		_build_food_cluster(food_visual_root, name, data, Vector3(float(food_index % 3) * 1.05, 0.10, -float(food_index / 3) * 0.9), float(recipe[name]) / 50.0)
 		food_index += 1
 	var c := 0.0; var p := 0.0; var f := 0.0
 	for name in recipe:
@@ -410,13 +563,126 @@ func _update_recipe_ui() -> void:
 	var kcal := int(round(c * 4.0 + p * 4.0 + f * 9.0))
 	var macro_label := cook_panel.find_child("MacroLabel", true, false) as Label
 	macro_label.text = "餐盤營養分析\n蛋白質  %.1f g      脂質  %.1f g      醣類  %.1f g\n估算熱量  %d 大卡　（P×4 + F×9 + C×4）" % [p, f, c, kcal]
+	for i in range(FOOD.size()):
+		var food_button := cook_panel.find_child("FoodButton%d" % i, true, false) as Button
+		if food_button:
+			var info: Dictionary = FOOD[i]
+			var stock := int(ingredient_stock.get(info.name, 0))
+			food_button.text = "＋ %s　P %.1f／F %.1f／C %.1f　庫存 %d g" % [info.name, info.p, info.f, info.c, stock]
+			food_button.disabled = stock < 50
 	_save_progress()
 
 
 func _food_by_name(name: String) -> Dictionary:
 	for entry in FOOD:
 		if entry.name == name: return entry
-	return {"c":0.0,"p":0.0,"f":0.0}
+	return {"c":0.0,"p":0.0,"f":0.0,"group":""}
+
+
+func _build_food_cluster(parent: Node3D, food_name: String, info: Dictionary, origin: Vector3, amount_units: float) -> void:
+	var count := clampi(int(ceil(amount_units * 1.4)), 3, 9)
+	var edible := _mat(info.color, 0.48)
+	var cream := _mat(Color("fff1d8"), 0.42)
+	var gold := _mat(Color("ffd369"), 0.36)
+	for i in range(count):
+		var piece := MeshInstance3D.new()
+		piece.name = food_name + "食物造型%d" % i
+		var offset := Vector3(float(i % 3) * 0.26 - 0.22, 0.0, -float(i / 3) * 0.24)
+		match food_name:
+			"白飯":
+				var grain := SphereMesh.new()
+				grain.radius = 0.105
+				grain.height = 0.12
+				piece.mesh = grain
+				piece.scale = Vector3(1.0, 0.65, 1.45)
+				piece.position = origin + offset + Vector3(0, 0.04 + float(i % 2) * 0.04, 0)
+				piece.material_override = cream
+			"雞胸肉", "鮭魚":
+				var cut := CapsuleMesh.new()
+				cut.radius = 0.16 if food_name == "雞胸肉" else 0.14
+				cut.height = 0.42
+				piece.mesh = cut
+				piece.scale = Vector3(1.15, 0.50, 0.82)
+				piece.rotation.y = float(i % 2) * 0.36
+				piece.position = origin + offset + Vector3(0, 0.045, 0)
+				piece.material_override = edible
+				if food_name == "鮭魚":
+					var stripe := MeshInstance3D.new()
+					var stripe_mesh := BoxMesh.new()
+					stripe_mesh.size = Vector3(0.025, 0.025, 0.25)
+					stripe.mesh = stripe_mesh
+					stripe.position = piece.position + Vector3(0, 0.07, 0)
+					stripe.rotation.y = piece.rotation.y
+					stripe.material_override = cream
+					parent.add_child(stripe)
+			"雞蛋":
+				var white := SphereMesh.new()
+				white.radius = 0.18
+				white.height = 0.12
+				piece.mesh = white
+				piece.scale = Vector3(1.25, 0.65, 1.05)
+				piece.position = origin + offset + Vector3(0, 0.035, 0)
+				piece.material_override = cream
+				parent.add_child(piece)
+				var yolk := MeshInstance3D.new()
+				var yolk_mesh := SphereMesh.new()
+				yolk_mesh.radius = 0.075
+				yolk_mesh.height = 0.08
+				yolk.mesh = yolk_mesh
+				yolk.position = piece.position + Vector3(0, 0.075, 0)
+				yolk.material_override = gold
+				parent.add_child(yolk)
+				continue
+			"板豆腐":
+				var tofu := BoxMesh.new()
+				tofu.size = Vector3(0.22, 0.12, 0.20)
+				piece.mesh = tofu
+				piece.position = origin + offset + Vector3(0, 0.065, 0)
+				piece.material_override = cream
+			"花椰菜":
+				var floret := SphereMesh.new()
+				floret.radius = 0.15
+				floret.height = 0.22
+				piece.mesh = floret
+				piece.position = origin + offset + Vector3(0, 0.095, 0)
+				piece.scale = Vector3(1.0, 0.78, 1.0)
+				piece.material_override = edible
+				var stem := MeshInstance3D.new()
+				var stem_mesh := CylinderMesh.new()
+				stem_mesh.top_radius = 0.045
+				stem_mesh.bottom_radius = 0.07
+				stem_mesh.height = 0.16
+				stem.mesh = stem_mesh
+				stem.position = piece.position + Vector3(0, -0.09, 0)
+				stem.material_override = _mat(Color("d4dc92"))
+				parent.add_child(stem)
+			"地瓜":
+				var slice := CylinderMesh.new()
+				slice.top_radius = 0.16
+				slice.bottom_radius = 0.16
+				slice.height = 0.09
+				piece.mesh = slice
+				piece.rotation.x = deg_to_rad(68)
+				piece.position = origin + offset + Vector3(0, 0.06, 0)
+				piece.material_override = edible
+			"香菇":
+				var cap := SphereMesh.new()
+				cap.radius = 0.16
+				cap.height = 0.13
+				piece.mesh = cap
+				piece.scale = Vector3(1.1, 0.52, 1.0)
+				piece.position = origin + offset + Vector3(0, 0.095, 0)
+				piece.material_override = edible
+				var stem := MeshInstance3D.new()
+				var stem_mesh := CylinderMesh.new()
+				stem_mesh.top_radius = 0.045
+				stem_mesh.bottom_radius = 0.065
+				stem_mesh.height = 0.14
+				stem.mesh = stem_mesh
+				stem.position = piece.position + Vector3(0, -0.08, 0)
+				stem.material_override = cream
+				parent.add_child(stem)
+		parent.add_child(piece)
 
 
 func _cook_meal() -> void:
@@ -436,6 +702,9 @@ func _finish_cook() -> void:
 func _enter_cook() -> void:
 	if not talked or not nutrient_found:
 		_show_toast("先和客人交談並讀取營養筆記，確認需求再料理。")
+		return
+	if level >= 2 and not order_taken:
+		_show_toast("先走到目前等候的客人身邊按 E，聽取他的訂單。")
 		return
 	mode = "cook"
 	cook_panel.show()
@@ -475,13 +744,9 @@ func _interact() -> void:
 	if active_interaction.is_empty(): return
 	match active_interaction.kind:
 		"guest":
-			talked = true
-			if level == 1:
-				_show_toast("客人：運動後肌肉需要修補，想吃蛋白質充足、搭配主食與蔬菜的餐點。")
-				if nutrient_found: _complete_level_one()
-			else:
-				_show_toast("客人：謝謝你！這份餐點讓我補充到需要的營養。")
-			_update_hud()
+			_talk_to_customer(0)
+		"customer":
+			_talk_to_customer(int(active_interaction.get("customer_index", 0)))
 		"note":
 			nutrient_found = true
 			_add_clue("營養筆記：蛋白質參與身體組織的生長與修補；醣類是重要能量來源；脂質也能提供能量。")
@@ -498,14 +763,46 @@ func _interact() -> void:
 		"counter":
 			_enter_cook()
 		"serve":
-			_serve_meal()
+			if int(active_interaction.get("customer_index", served_customers)) == served_customers:
+				_serve_meal()
+			else:
+				_show_toast("餐點要送給目前正在等候的客人，看看金色導覽標記。")
+		"register":
+			_open_market()
+		"event":
+			_resolve_event()
 	_update_hud()
 	_save_progress()
+
+
+func _talk_to_customer(index: int) -> void:
+	if level == 1 and index == 0:
+		talked = true
+		_show_toast("阿凱：運動後肌肉需要修補，想吃蛋白質充足、搭配主食與蔬菜的餐點。")
+		if nutrient_found: _complete_level_one()
+		_update_hud()
+		return
+	if level < 2:
+		_show_toast("先完成營養調查，確認客人需求後再開始營業。")
+		return
+	if index < served_customers:
+		_show_toast("%s 已經拿到餐點，開心地和你揮手。" % CUSTOMERS[index].name)
+		return
+	if index != served_customers:
+		_show_toast("其他客人正在排隊；先服務 %s 的訂單喔。" % CUSTOMERS[served_customers].name)
+		return
+	if not order_taken:
+		order_taken = true
+		_show_toast("%s：%s　記得看清需求再搭配食材！" % [CUSTOMERS[index].name, CUSTOMERS[index].request])
+	else:
+		_show_toast("%s：%s" % [CUSTOMERS[index].name, CUSTOMERS[index].request])
+	_update_hud()
 
 
 func _complete_level_one() -> void:
 	if level != 1: return
 	level = 2
+	order_taken = false
 	score1 = 100
 	_add_clue("需求判讀完成：客人需要蛋白質來源，並搭配適量醣類和蔬菜。")
 	_show_toast("第一關完成！取得「營養需求 KEY」；廚房料理委託已解鎖。")
@@ -518,28 +815,174 @@ func _serve_meal() -> void:
 		_show_toast("餐點還沒完成，先到料理吧檯配置並料理。")
 		return
 	if served: return
+	if served_customers >= CUSTOMERS.size(): return
+	if not order_taken:
+		_show_toast("先和正在等候的客人交談，聽清楚餐點需求再送餐。")
+		return
 	var c := 0.0; var p := 0.0; var f := 0.0
 	for name in recipe:
 		var d := _food_by_name(name); var scale := float(recipe[name]) / 100.0
 		c += d.c * scale; p += d.p * scale; f += d.f * scale
-	var balanced := recipe.has("雞胸肉") or recipe.has("雞蛋") or recipe.has("板豆腐")
-	var has_veg := recipe.has("花椰菜")
-	var has_carb := recipe.has("白飯") or recipe.has("地瓜")
-	if not balanced or not has_veg or not has_carb:
+	var missing: Array[String] = []
+	var customer: Dictionary = CUSTOMERS[served_customers]
+	for need in customer.needs:
+		if not _recipe_has_group(need): missing.append(_group_name(need))
+	if not missing.is_empty():
 		serve_errors += 1
-		score2 = maxi(60, 100 - serve_errors * 10)
-		var missing: Array[String] = []
-		if not balanced: missing.append("蛋白質食材")
-		if not has_carb: missing.append("主食")
-		if not has_veg: missing.append("蔬菜")
-		_show_toast("客人提醒：餐點還缺少「%s」，調整餐盤再送來吧。這次料理暫得 %d 分。" % ["、".join(missing), score2])
+		_show_toast("%s 提醒：餐點還缺少「%s」；回冰箱修改餐盤，再試一次。" % [customer.name, "、".join(missing)])
 		_update_hud()
 		_save_progress()
 		return
-	score2 = maxi(60, 100 - serve_errors * 10)
-	served = true
+	var order_score := maxi(55, 100 - serve_errors * 7 - (8 if equipment_condition < 60 else 0))
+	order_scores.append(order_score)
+	served_customers += 1
+	score2 = int(round(float(_sum_order_scores()) / float(order_scores.size())))
+	restaurant_cash += int(customer.pay)
+	order_taken = false
 	_play_sfx("service_bell")
-	_show_toast("客人滿意地點頭！蛋白質 %.1f g、脂質 %.1f g、醣類 %.1f g。料理得分 %d。按 J 查看進步成果。" % [p, f, c, score2])
+	_show_toast("%s 開心收下餐點！這單得 %d 分，營業金 +$%d。蛋白質 %.1f g、脂質 %.1f g、醣類 %.1f g。" % [customer.name, order_score, customer.pay, p, f, c])
+	if served_customers >= CUSTOMERS.size():
+		served = true
+		_show_toast("🌟 四位客人都吃飽了！本夜平均料理分 %d，按 J 查看學習成果。" % score2)
+	else:
+		recipe.clear()
+		cooked = false
+		_trigger_event()
+	_update_hud()
+	_save_progress()
+
+
+func _sum_order_scores() -> int:
+	var total := 0
+	for value in order_scores: total += value
+	return total
+
+
+func _recipe_has_group(group_name: String) -> bool:
+	for food_name in recipe:
+		if str(_food_by_name(food_name).get("group", "")) == group_name:
+			return true
+	return false
+
+
+func _group_name(group_name: String) -> String:
+	match group_name:
+		"protein": return "蛋白質食材"
+		"carb": return "主食"
+		"veg": return "蔬菜"
+	return group_name
+
+
+func _trigger_event() -> void:
+	if not active_event.is_empty() or served_customers >= CUSTOMERS.size(): return
+	if event_bag.is_empty():
+		event_bag = ["spill", "fuse", "supplier"]
+		event_bag.shuffle()
+	active_event = event_bag.pop_back()
+	event_step = 0
+	match active_event:
+		"spill":
+			event_label = "突發狀況：地板灑了食材！快去清理，避免交叉污染。"
+			event_pos = Vector3(-2.4, 0.8, 2.3)
+		"fuse":
+			event_label = "突發狀況：爐台跳電！到配電箱檢查並安全復電。"
+			event_pos = Vector3(1.8, 1.0, -4.2)
+		equipment_condition = 35
+		"supplier":
+			event_label = "突發事件：食材商提前送貨！去冰箱驗收，鮭魚與香菇限時免費補貨。"
+			event_pos = Vector3(7.0, 1.0, -4.6)
+	var event_item: Dictionary = {"name":"⚡ 處理突發狀況", "pos":event_pos, "range":2.0, "kind":"event"}
+	interactables.append(event_item)
+	_add_event_marker()
+	_show_toast(event_label)
+	_update_hud()
+	_save_progress()
+
+
+func _add_event_marker() -> void:
+	if active_event.is_empty(): return
+	event_visual = Node3D.new()
+	event_visual.name = "突發事件場景物件"
+	event_visual.position = Vector3(event_pos.x, 0.08, event_pos.z)
+	add_child(event_visual)
+	if active_event == "spill":
+		var puddle := MeshInstance3D.new()
+		var puddle_mesh := CylinderMesh.new()
+		puddle_mesh.top_radius = 0.52
+		puddle_mesh.bottom_radius = 0.46
+		puddle_mesh.height = 0.035
+		puddle.mesh = puddle_mesh
+		puddle.material_override = _mat(Color("bd6949"), 0.25)
+		event_visual.add_child(puddle)
+		for i in range(4): _add_chibi_sphere(event_visual, "灑落食材", Vector3(-0.25 + float(i) * 0.16, 0.06, 0.07 * float(i % 2)), Vector3(0.07, 0.055, 0.065), Color("f1dfa7"))
+	elif active_event == "supplier":
+		var crate := MeshInstance3D.new()
+		var crate_mesh := BoxMesh.new()
+		crate_mesh.size = Vector3(0.72, 0.48, 0.58)
+		crate.mesh = crate_mesh
+		crate.position.y = 0.26
+		crate.material_override = _mat(Color("b78450"))
+		event_visual.add_child(crate)
+		var tape := MeshInstance3D.new()
+		var tape_mesh := BoxMesh.new()
+		tape_mesh.size = Vector3(0.13, 0.51, 0.61)
+		tape.mesh = tape_mesh
+		tape.position.y = 0.25
+		tape.material_override = _mat(MINT)
+		event_visual.add_child(tape)
+	else:
+		var spark := MeshInstance3D.new()
+		var spark_mesh := SphereMesh.new()
+		spark_mesh.radius = 0.24
+		spark_mesh.height = 0.34
+		spark.mesh = spark_mesh
+		spark.position.y = 1.45
+		spark.material_override = _mat(Color("ff9447"), 0.2)
+		event_visual.add_child(spark)
+	event_sign = Label3D.new()
+	event_sign.name = "突發狀況提示"
+	event_sign.text = "!"
+	event_sign.font_size = 56
+	event_sign.modulate = Color("ff704f")
+	event_sign.position = event_pos + Vector3(0, 1.4, 0)
+	event_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(event_sign)
+
+
+func _resolve_event() -> void:
+	match active_event:
+		"spill":
+			if event_step == 0:
+				event_step = 1
+				event_label = "地面已清潔，接著要消毒，避免細菌污染下一份餐點。"
+				_show_toast("第一步完成：先清除食材和污漬。再按 E 使用消毒液完成第二步。")
+				_update_hud()
+				return
+			_show_toast("你用專用清潔工具清理地面！先清潔、再消毒，才不會讓髒污沾到食材。事件獎勵 +$24。")
+			restaurant_cash += 24
+		"fuse":
+			if event_step == 0:
+				event_step = 1
+				event_label = "電源已切斷。確認爐台旋鈕關閉後，再按 E 復電。"
+				_show_toast("安全第一：已先切斷電源。確認爐火旋鈕關閉後，再按 E 復電。")
+				_update_hud()
+				return
+			equipment_condition = 50
+			_show_toast("安全復電完成！付 $55 做完整檢修可恢復料理品質。事件獎勵 +$18。")
+			restaurant_cash += 18
+		"supplier":
+			ingredient_stock["鮭魚"] = int(ingredient_stock.get("鮭魚", 0)) + 200
+			ingredient_stock["香菇"] = int(ingredient_stock.get("香菇", 0)) + 200
+			restaurant_cash += 12
+			_show_toast("核對冷藏食材並收進冰箱！鮭魚、香菇各補貨 200 g，另得 +$12。")
+	completed_events += 1
+	for i in range(interactables.size() - 1, -1, -1):
+		if interactables[i].kind == "event": interactables.remove_at(i)
+	active_event = ""
+	if is_instance_valid(event_sign): event_sign.queue_free()
+	event_sign = null
+	if is_instance_valid(event_visual): event_visual.queue_free()
+	event_visual = null
 	_update_hud()
 	_save_progress()
 
@@ -551,11 +994,20 @@ func _add_clue(text: String) -> void:
 
 func _update_journal() -> void:
 	var body := journal_panel.find_child("JournalBody", true, false) as Label
-	var lines := ["任務：和客人交談、閱讀線索，再完成營養合宜的餐點。", "\n進度：第 1 關 %s　｜　第 2 關 %s" % ["完成" if score1 > 0 else "進行中", "完成" if served else "進行中"], "\n線索："]
+	var lines := ["任務：和客人交談、閱讀線索，再完成營養合宜的餐點。", "\n進度：營養調查 %s　｜　深夜營業 %d / %d 位客人" % ["完成" if score1 > 0 else "進行中", served_customers, CUSTOMERS.size()], "\n餐廳帳目：$%d　｜　設備狀況 %d%%　｜　突發事件處理 %d 次" % [restaurant_cash, equipment_condition, completed_events], "\n各單成績："]
+	for i in range(order_scores.size()): lines.append("• 訂單 %d：%d 分" % [i + 1, order_scores[i]])
+	lines.append("\n線索：")
 	for clue in clues: lines.append("• " + clue)
+	if level >= 2 and not served:
+		lines.append("\n目前排隊訂單：")
+		for i in range(served_customers, CUSTOMERS.size()):
+			var customer: Dictionary = CUSTOMERS[i]
+			lines.append("• %s：%s" % [customer.name, customer.request])
 	if served:
-		lines.append("\n🌱 進步成果：需求判讀得 %d 分；餐點設計得 %d 分。" % [score1, score2])
-		lines.append("你從認識營養素功能，進步到依份量配置食材並估算熱量。")
+		var score_text: Array[String] = []
+		for value in order_scores: score_text.append(str(value))
+		lines.append("\n🌱 進步成果：營養調查 %d 分；四個訂單分數 %s；料理平均 %d 分。" % [score1, "、".join(score_text), score2])
+		lines.append("你從理解營養素功能，進步到依不同訂單選食材、估份量並經營食材與設備。")
 	body.text = "\n".join(lines)
 	if mode == "cook":
 		_update_recipe_ui()
@@ -563,48 +1015,64 @@ func _update_journal() -> void:
 
 func _update_hud() -> void:
 	if not is_instance_valid(status_label): return
-	status_label.text = "第一關｜了解客人需求" if level == 1 else "第二關｜配置餐點並完成送餐"
+	status_label.text = "營養調查｜了解客人需求" if level == 1 else "深夜營業｜客人 %d / %d" % [mini(served_customers + 1, CUSTOMERS.size()), CUSTOMERS.size()]
 	guide_label.text = _guide_text()
 	progress_label.text = _progress_text()
 	var score_label := hud.find_child("ScoreLabel", true, false) as Label
-	if score_label: score_label.text = "第 1 關　%d 分\n第 2 關　%d 分" % [score1, score2]
+	if score_label:
+		var score_rows := ["營業金　$%d" % restaurant_cash, "調查關　%d 分" % score1]
+		for i in range(CUSTOMERS.size()):
+			var score_text := "%d 分" % order_scores[i] if i < order_scores.size() else "—"
+			score_rows.append("訂單 %d　%s" % [i + 1, score_text])
+		score_rows.append("料理平均　%d 分" % score2 if not order_scores.is_empty() else "料理平均　—")
+		score_label.text = "\n".join(score_rows)
 	_update_journal()
 
 
 func _guide_text() -> String:
+	if not active_event.is_empty():
+		return "⚡ %s　跟隨驚嘆號標記，靠近後按 E 處理。" % event_label
 	if served:
-		return "🎉 兩關完成！按 J 查看你的營養學習成果與兩關分數。"
+		return "🌟 本夜營業完成！四位客人都已送餐，按 J 查看營養與經營成果。"
 	if level == 1 and not talked:
 		return "① 找到藍衣客人，走近後按 E 交談，了解他運動後的餐點需求。"
 	if level == 1 and not nutrient_found:
 		return "② 到客人桌旁找發光的營養筆記，走近後按 E 閱讀線索。"
 	if level == 1:
 		return "需求與營養線索都已取得，準備進入廚房接下料理委託。"
+	if level == 2 and not order_taken:
+		return "① 找金色標記下的客人按 E 接單；每位客人要的營養組合不同。"
 	if level == 2 and not cooked and recipe.is_empty():
-		return "① 前往右側冰箱按 E，挑選食材；每次加入 50 g，留意營養分析。"
+		return "② 到冰箱挑食材，每次 50 g；用收銀台營業金進貨或維修設備。"
 	if level == 2 and not cooked:
-		return "② 配好食材後按 Space 開始料理；需要增減份量可回冰箱再調整。"
-	return "③ 料理已完成，走到客人桌旁按 E 送餐；漏掉食材就依客人提示重新配置。"
+		return "③ 配好客人要求的食材後按 Space 料理；缺貨可到收銀台進貨。"
+	return "④ 把完成的餐點送給目前等候的客人；突發事件會亮起驚嘆號標記。"
 
 
 func _progress_text() -> String:
 	if level == 1:
 		return "調查進度　%s 客人需求　%s 營養筆記" % ["✓" if talked else "□", "✓" if nutrient_found else "□"]
-	return "料理進度　%s 食材配置　%s 完成料理　%s 成功送餐" % ["✓" if not recipe.is_empty() else "□", "✓" if cooked else "□", "✓" if served else "□"]
+	return "營業進度　已送餐 %d / %d　%s 本單配置　%s 完成料理" % [served_customers, CUSTOMERS.size(), "✓" if not recipe.is_empty() else "□", "✓" if cooked else "□"]
 
 
 func _guide_goal() -> Dictionary:
 	var kind := ""
 	if served:
 		return {}
+	if not active_event.is_empty():
+		return {"pos":event_pos}
 	if level == 1:
 		kind = "guest" if not talked else "note" if not nutrient_found else "counter"
+	elif not order_taken:
+		var guest := CUSTOMERS[served_customers]
+		return {"pos":guest.pos + Vector3(0, 0.8, 0)}
 	elif not cooked and recipe.is_empty():
 		kind = "fridge"
 	elif not cooked:
-		kind = "fridge"
+		kind = "counter"
 	else:
-		kind = "serve"
+		var customer := CUSTOMERS[served_customers]
+		return {"pos":customer.pos + Vector3(0, 0.8, 0.65)}
 	for item in interactables:
 		if item.kind == kind:
 			return item
@@ -667,6 +1135,7 @@ func _update_waypoint(_delta: float) -> void:
 
 func _save_progress() -> void:
 	var cfg := ConfigFile.new()
+	cfg.set_value("progress", "version", 2)
 	cfg.set_value("progress", "level", level)
 	cfg.set_value("progress", "score1", score1)
 	cfg.set_value("progress", "score2", score2)
@@ -677,6 +1146,18 @@ func _save_progress() -> void:
 	cfg.set_value("progress", "cooked", cooked)
 	cfg.set_value("progress", "served", served)
 	cfg.set_value("progress", "serve_errors", serve_errors)
+	cfg.set_value("progress", "restaurant_cash", restaurant_cash)
+	cfg.set_value("progress", "ingredient_stock", ingredient_stock)
+	cfg.set_value("progress", "served_customers", served_customers)
+	cfg.set_value("progress", "order_scores", order_scores)
+	cfg.set_value("progress", "order_taken", order_taken)
+	cfg.set_value("progress", "equipment_condition", equipment_condition)
+	cfg.set_value("progress", "completed_events", completed_events)
+	cfg.set_value("progress", "active_event", active_event)
+	cfg.set_value("progress", "event_label", event_label)
+	cfg.set_value("progress", "event_pos", event_pos)
+	cfg.set_value("progress", "event_step", event_step)
+	cfg.set_value("progress", "event_bag", event_bag)
 	cfg.save(SAVE_PATH)
 
 
@@ -715,8 +1196,24 @@ func _toggle_audio() -> void:
 
 
 func _load_progress() -> void:
+	for item in FOOD:
+		ingredient_stock[item.name] = 0 if bool(item.get("new", false)) else 250
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK: return
+	var save_version := int(cfg.get_value("progress", "version", 0))
+	if save_version < 2:
+		# Introduce the new restaurant shift while preserving the existing project install.
+		level = 1
+		score1 = 0
+		score2 = 0
+		clues.clear()
+		talked = false
+		nutrient_found = false
+		recipe.clear()
+		cooked = false
+		served = false
+		serve_errors = 0
+		return
 	level = int(cfg.get_value("progress", "level", 1))
 	score1 = int(cfg.get_value("progress", "score1", 0))
 	score2 = int(cfg.get_value("progress", "score2", 0))
@@ -727,6 +1224,21 @@ func _load_progress() -> void:
 	cooked = bool(cfg.get_value("progress", "cooked", false))
 	served = bool(cfg.get_value("progress", "served", false))
 	serve_errors = int(cfg.get_value("progress", "serve_errors", 0))
+	restaurant_cash = int(cfg.get_value("progress", "restaurant_cash", 180))
+	ingredient_stock = cfg.get_value("progress", "ingredient_stock", ingredient_stock)
+	served_customers = int(cfg.get_value("progress", "served_customers", 0))
+	order_taken = bool(cfg.get_value("progress", "order_taken", false))
+	equipment_condition = int(cfg.get_value("progress", "equipment_condition", 100))
+	completed_events = int(cfg.get_value("progress", "completed_events", 0))
+	active_event = str(cfg.get_value("progress", "active_event", ""))
+	event_label = str(cfg.get_value("progress", "event_label", ""))
+	event_pos = cfg.get_value("progress", "event_pos", Vector3.ZERO)
+	event_step = int(cfg.get_value("progress", "event_step", 0))
+	event_bag.clear()
+	for event_type in cfg.get_value("progress", "event_bag", []): event_bag.append(str(event_type))
+	order_scores.clear()
+	for value in cfg.get_value("progress", "order_scores", []):
+		order_scores.append(int(value))
 
 
 func _panel(parent: Control, rect: Rect2, color: Color) -> PanelContainer:
@@ -775,6 +1287,14 @@ func _add_furniture(label: String, pos: Vector3, size: Vector3, color: Color) ->
 	_add_box(label, pos, size, color, true)
 
 
+func _add_dining_table(label: String, pos: Vector3, size: Vector2, color: Color) -> void:
+	_add_box(label + "桌面", Vector3(pos.x, 1.02, pos.z), Vector3(size.x, 0.18, size.y), color, true)
+	for x_sign in [-1.0, 1.0]:
+		for z_sign in [-1.0, 1.0]:
+			var leg_pos := Vector3(pos.x + x_sign * (size.x * 0.5 - 0.13), 0.51, pos.z + z_sign * (size.y * 0.5 - 0.13))
+			_add_box(label + "木桌腳", leg_pos, Vector3(0.15, 1.02, 0.15), color.darkened(0.12), true)
+
+
 func _add_prop(label: String, pos: Vector3, size: Vector3, color: Color) -> void:
 	_add_box(label, pos, size, color, false)
 	_add_sphere("互動暖光", pos + Vector3(0, size.y * 0.5 + 0.18, 0), 0.10, GOLD)
@@ -817,6 +1337,8 @@ func _add_cylinder(label: String, pos: Vector3, radius: float, height: float, co
 
 
 func _build_chibi_visual(parent: Node3D, label: String, shirt: Color, chef_hat: bool) -> void:
+	var hair_palette: Array[Color] = [Color("49332e"), Color("302b38"), Color("744735"), Color("423b34")]
+	var hair_color: Color = hair_palette[abs(label.hash()) % hair_palette.size()]
 	var torso := MeshInstance3D.new()
 	torso.name = label + "制服"
 	var torso_mesh := CylinderMesh.new()
@@ -834,6 +1356,12 @@ func _build_chibi_visual(parent: Node3D, label: String, shirt: Color, chef_hat: 
 	apron.position = Vector3(0, 0.67, -0.27)
 	apron.material_override = _mat(Color("fff0d0"))
 	parent.add_child(apron)
+	_add_chibi_box(parent, label + "圍裙口袋", Vector3(0, 0.56, -0.31), Vector3(0.20, 0.13, 0.035), Color("d3a56b"))
+	_add_chibi_box(parent, label + "圍裙肩帶左", Vector3(-0.13, 0.89, -0.25), Vector3(0.06, 0.30, 0.045), Color("fff0d0"))
+	_add_chibi_box(parent, label + "圍裙肩帶右", Vector3(0.13, 0.89, -0.25), Vector3(0.06, 0.30, 0.045), Color("fff0d0"))
+	_add_chibi_box(parent, label + "制服領口", Vector3(0, 0.94, -0.20), Vector3(0.22, 0.09, 0.06), Color("f8dba7"))
+	for button_y in [0.73, 0.86]:
+		_add_chibi_sphere(parent, label + "制服鈕扣", Vector3(0, button_y, -0.255), Vector3(0.035, 0.035, 0.02), GOLD)
 	for side in [-1.0, 1.0]:
 		var leg := MeshInstance3D.new()
 		var leg_mesh := BoxMesh.new()
@@ -842,6 +1370,7 @@ func _build_chibi_visual(parent: Node3D, label: String, shirt: Color, chef_hat: 
 		leg.position = Vector3(side * 0.13, 0.17, 0.02)
 		leg.material_override = _mat(Color("49342f"))
 		parent.add_child(leg)
+		_add_chibi_sphere(parent, label + "工作鞋", Vector3(side * 0.14, 0.07, -0.07), Vector3(0.14, 0.08, 0.20), Color("342b2c"))
 		var arm := MeshInstance3D.new()
 		var arm_mesh := CapsuleMesh.new()
 		arm_mesh.radius = 0.09
@@ -865,22 +1394,38 @@ func _build_chibi_visual(parent: Node3D, label: String, shirt: Color, chef_hat: 
 	hair_mesh.height = 0.26
 	hair.mesh = hair_mesh
 	hair.position = Vector3(0, 1.42, 0.015)
-	hair.material_override = _mat(Color("49332e"))
+	hair.material_override = _mat(hair_color)
 	parent.add_child(hair)
 	for side in [-1.0, 1.0]:
-		var eye := MeshInstance3D.new()
-		var eye_mesh := SphereMesh.new()
-		eye_mesh.radius = 0.035
-		eye_mesh.height = 0.07
-		eye.mesh = eye_mesh
-		eye.position = Vector3(side * 0.105, 1.22, -0.26)
-		eye.material_override = _mat(Color("342724"))
-		parent.add_child(eye)
+		_add_chibi_sphere(parent, label + "眼白", Vector3(side * 0.105, 1.225, -0.264), Vector3(0.061, 0.068, 0.026), Color("fff7e7"))
+		_add_chibi_sphere(parent, label + "虹膜", Vector3(side * 0.105, 1.225, -0.286), Vector3(0.035, 0.044, 0.018), Color("533c34"))
+		_add_chibi_sphere(parent, label + "眼睛高光", Vector3(side * 0.095, 1.242, -0.302), Vector3(0.012, 0.014, 0.009), Color("ffffff"))
+		_add_chibi_box(parent, label + "眉毛", Vector3(side * 0.105, 1.32, -0.255), Vector3(0.105, 0.025, 0.025), hair_color)
+		_add_chibi_sphere(parent, label + "臉頰紅暈", Vector3(side * 0.19, 1.13, -0.245), Vector3(0.055, 0.030, 0.012), Color("e99280"))
+	_add_chibi_sphere(parent, label + "鼻尖", Vector3(0, 1.17, -0.294), Vector3(0.032, 0.028, 0.025), Color("d99c73"))
+	_add_chibi_box(parent, label + "微笑", Vector3(0, 1.105, -0.287), Vector3(0.09, 0.022, 0.018), Color("794239"))
 	if chef_hat:
 		_add_chibi_cylinder(parent, label + "廚師帽帽沿", Vector3(0, 1.50, 0), 0.28, 0.11, Color("fff4dc"))
 		_add_chibi_sphere(parent, label + "廚師帽", Vector3(0, 1.64, 0), Vector3(0.22, 0.18, 0.22), Color("fff8e9"))
+		for puff in [-0.13, 0.0, 0.13]:
+			_add_chibi_sphere(parent, label + "廚師帽蓬鬆摺", Vector3(puff, 1.70, -0.01), Vector3(0.10, 0.12, 0.105), Color("fff8e9"))
 	else:
-		_add_chibi_sphere(parent, label + "髮髻", Vector3(0, 1.35, 0.19), Vector3(0.17, 0.18, 0.16), Color("49332e"))
+		_add_chibi_sphere(parent, label + "髮髻", Vector3(0, 1.35, 0.19), Vector3(0.17, 0.18, 0.16), hair_color)
+		_add_chibi_sphere(parent, label + "瀏海左", Vector3(-0.13, 1.34, -0.18), Vector3(0.14, 0.10, 0.14), hair_color)
+		_add_chibi_sphere(parent, label + "瀏海右", Vector3(0.12, 1.36, -0.18), Vector3(0.13, 0.09, 0.14), hair_color)
+		var accessory_color: Color = Color("ffd878") if abs(label.hash()) % 2 == 0 else Color("f3e2c1")
+		_add_chibi_box(parent, label + "客人識別名牌", Vector3(0.12, 0.76, -0.29), Vector3(0.11, 0.07, 0.025), accessory_color)
+
+
+func _add_chibi_box(parent: Node3D, label: String, pos: Vector3, size: Vector3, color: Color) -> void:
+	var node := MeshInstance3D.new()
+	node.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	node.position = pos
+	node.material_override = _mat(color)
+	parent.add_child(node)
 
 
 func _add_chibi_cylinder(parent: Node3D, label: String, pos: Vector3, radius: float, height: float, color: Color) -> void:
@@ -909,12 +1454,13 @@ func _add_chibi_sphere(parent: Node3D, label: String, pos: Vector3, scale: Vecto
 	parent.add_child(node)
 
 
-func _add_character(label: String, pos: Vector3, color: Color, chef_hat := false) -> void:
+func _add_character(label: String, pos: Vector3, color: Color, chef_hat := false) -> Node3D:
 	var character := Node3D.new()
 	character.name = label
 	character.position = pos
 	add_child(character)
 	_build_chibi_visual(character, label, color, chef_hat)
+	return character
 
 
 func _add_lamp(pos: Vector3) -> void:

@@ -1,10 +1,10 @@
 # 夜行食堂｜養分與熱量 KEY 任務
 
-七年級繁體中文營養教育遊戲。玩家在溫暖的 3D 深夜食堂自由移動，和客人交談、探索營養筆記，再進料理模式實際選擇食材及份量、查看即時營養分析並完成送餐。兩關分別評量需求判讀與餐點配置，保存線索、料理進度及每關分數，最後呈現學習成果。詳見 [食材資料與計算方式](docs/food-data.md)。
+七年級繁體中文營養教育遊戲。玩家探索 3D 深夜食堂、讀懂營養線索，再為四位不同客人接單、備料、計算餐點並送餐。隨機突發事件、營業收入、設備修繕及食材採購讓每一輪經營都有變化；完成後可查看關卡得分和學習成果。詳見 [食材資料與計算方式](docs/food-data.md)。
 
 ## Play
 
-Online: https://nthu114091012-netizen.github.io/Gameforfinals/?v=nightfood5
+Online: https://nthu114091012-netizen.github.io/Gameforfinals/?v=nightfood6
 
 The repository root page forwards to the complete exported `Godot/dist/` Web build. If GitHub Pages is not enabled yet, open the repository's **Settings → Pages**, select **Deploy from a branch**, choose `main` and `/(root)`, then save. GitHub will publish the game at the link above after deployment finishes.
 
@@ -19,6 +19,13 @@ On Windows, you can also launch `Godot/開啟遊戲.bat` to serve the Web build 
 - `docs/ASSET_REGISTER.md` — asset source and licensing notes.
 - `docs/BRIEF.md` and `docs/GAMEPLAY_DECISION.md` — requirements and design decision record.
 - `visual-directions.html` — selected visual direction and comparison reference.
+
+## Restaurant shift
+
+- Serve four guests with different requests; the order checklist tells you which food groups their plate needs.
+- Clear random spill, equipment outage, and supplier events for money or ingredients.
+- Spend sales income at the register to repair equipment or restock ingredients. First purchase unlocks salmon and shiitake.
+- The food display now uses ingredient-specific shapes. Customers have individual colors, hair, face details, name badges, and uniforms.
 
 ## Learning and health framing
 

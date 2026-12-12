@@ -8,6 +8,8 @@
    https://www.who.int/news-room/fact-sheets/detail/healthy-diet
 4. **衛生福利部國民健康署食物營養成分資料庫** — 若日後採用真實食品成分，應記錄品項、可食份量、查詢日期與數值。  
    https://consumer.fda.gov.tw/Food/TFND.aspx?nodeID=178
+5. **鮭魚／香菇補充食材資料** — 新增教學食材採用食藥署食品營養資料庫列值，見 [鮭魚](https://nutrilogtw.com/foods/salmon/)與[香菇（小）](https://healthtw.org/nutrition/G0800102)，數值、樣品狀態及用途詳見 [food-data.md](food-data.md)。
+6. **生活模擬視覺方向** — 以 [Steam 生活和沉浸模擬分類](https://store.steampowered.com/category/sim_life?l=tchinese)作為氛圍層級參考；使用自行建模的角色與食物，不取用商店圖片或遊戲素材。
 
 ## 遊戲數值原則
 
