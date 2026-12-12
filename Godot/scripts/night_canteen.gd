@@ -35,6 +35,7 @@ var hud: CanvasLayer
 var prompt_label: Label
 var status_label: Label
 var journal_panel: PanelContainer
+var journal_page := 0
 var cook_panel: PanelContainer
 var market_panel: PanelContainer
 var toast_label: Label
@@ -395,22 +396,32 @@ func _build_ui() -> void:
 
 
 func _build_journal(root: Control) -> PanelContainer:
-	var p := _panel(root, Rect2(0, 0, 760, 650), Color(0.06, 0.09, 0.1, 0.98))
+	var p := _panel(root, Rect2(0, 0, 780, 590), Color(0.06, 0.09, 0.1, 0.98))
 	_center_panel(p)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	p.add_child(box)
 	box.add_child(_label("📖 老闆的營養調查日誌", 24, GOLD))
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size.y = 500
-	box.add_child(scroll)
 	var body := _label("", 17, INK)
 	body.name = "JournalBody"
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(body)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.custom_minimum_size.y = 435
+	box.add_child(body)
+	var nav := HBoxContainer.new()
+	box.add_child(nav)
+	var prev := _button("◀ 上一頁", func(): _turn_journal_page(-1))
+	prev.name = "JournalPrev"
+	nav.add_child(prev)
+	var page_label := _label("第 1 / 4 頁", 16, GOLD)
+	page_label.name = "JournalPageLabel"
+	page_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nav.add_child(page_label)
+	var next := _button("下一頁 ▶", func(): _turn_journal_page(1))
+	next.name = "JournalNext"
+	nav.add_child(next)
 	var close := _button("收起日誌（J）", func(): journal_panel.hide())
 	box.add_child(close)
 	return p
@@ -1075,29 +1086,36 @@ func _add_clue(text: String) -> void:
 
 func _update_journal() -> void:
 	var body := journal_panel.find_child("JournalBody", true, false) as Label
-	var lines := ["任務：和客人交談、閱讀線索，再完成營養合宜的餐點。", "\n進度：營養調查 %s　｜　深夜營業 %d / %d 位客人" % ["完成" if score1 > 0 else "進行中", served_customers, CUSTOMERS.size()], "\n餐廳帳目：$%d　｜　設備狀況 %d%%　｜　突發事件處理 %d 次" % [restaurant_cash, equipment_condition, completed_events], "\n各單成績："]
-	for i in range(order_scores.size()): lines.append("• 訂單 %d：%d 分" % [i + 1, order_scores[i]])
-	lines.append("\n線索：")
-	for clue in clues: lines.append("• " + clue)
-	lines.append("\n學科補給站｜營養與熱量")
-	lines.append("• 醣類、蛋白質、脂質是供能的三大營養素；估算熱量＝醣類克數×4＋蛋白質克數×4＋脂質克數×9（大卡）。")
-	lines.append("• 蛋白質參與生長與組織修補；醣類是身體重要能量來源；脂質提供能量、參與細胞膜構成，並協助吸收脂溶性維生素。")
-	lines.append("• 水、維生素、礦物質不直接提供熱量，但仍是維持身體正常運作的重要營養素；蔬果也可提供膳食纖維。")
-	lines.append("• 六大類：全穀雜糧（飯、地瓜）、豆魚蛋肉（豆腐、蛋、魚、肉）、乳品（奶）、蔬菜（花椰菜）、水果、油脂與堅果種子。多樣搭配，留意份量。參考：衛福部國健署《每日飲食指南》。")
-	lines.append("• 本遊戲食材數據是每 100 g 的教學估值；品種、品牌、烹調與含水量會讓實際營養標示不同。")
+	var score_text: Array[String] = []
+	for value in order_scores: score_text.append(str(value))
+	var overview := "任務：和客人交談、閱讀線索，再完成營養合宜的餐點。\n\n營養調查：%s　｜　深夜營業：%d / %d 位客人\n餐廳帳目：$%d　｜　設備狀況：%d%%　｜　突發事件：%d 次\n\n各單成績：%s\n\n線索：\n%s" % ["完成" if score1 > 0 else "進行中", served_customers, CUSTOMERS.size(), restaurant_cash, equipment_condition, completed_events, "、".join(score_text) if not score_text.is_empty() else "尚無", "\n".join(clues) if not clues.is_empty() else "尚未發現線索"]
+	var energy := "學科補給站｜營養與熱量\n\n醣類、蛋白質、脂質是供能的三大營養素。\n熱量估算：醣類克數×4＋蛋白質克數×4＋脂質克數×9（大卡）。\n\n蛋白質：身體生長與組織修補的重要材料。\n醣類：身體重要能量來源。\n脂質：提供能量、參與細胞膜構成，也幫助吸收脂溶性維生素。\n\n水、維生素、礦物質不直接提供熱量，卻參與身體正常運作。蔬果也能提供膳食纖維。\n\n本遊戲食材數值為每 100 g 教學估值；品種、品牌、烹調與含水量都會影響實際營養標示。"
+	var groups := "學科補給站｜六大類食物\n\n① 全穀雜糧：白飯、地瓜，主要提供醣類。\n② 豆魚蛋肉：豆腐、蛋、魚、肉，提供蛋白質等營養。\n③ 乳品：牛奶、優格等，提供蛋白質與鈣。\n④ 蔬菜：花椰菜等，提供纖維及多種微量營養素。\n⑤ 水果：提供醣類、纖維及多種微量營養素。\n⑥ 油脂與堅果種子：提供脂質與能量。\n\n同一類食物也要適量輪替；均衡餐盤要兼顧不同類別與份量。參考衛福部國健署《每日飲食指南》。"
+	var progress := "經營與學習成果\n\n目前排隊訂單：\n"
 	if level >= 2 and not served:
-		lines.append("\n目前排隊訂單：")
 		for i in range(served_customers, CUSTOMERS.size()):
 			var customer: Dictionary = CUSTOMERS[i]
-			lines.append("• %s：%s" % [customer.name, customer.request])
+			progress += "• %s：%s\n" % [customer.name, customer.request]
 	if served:
-		var score_text: Array[String] = []
-		for value in order_scores: score_text.append(str(value))
-		lines.append("\n🌱 進步成果：營養調查 %d 分；四個訂單分數 %s；料理平均 %d 分。" % [score1, "、".join(score_text), score2])
-		lines.append("你從理解營養素功能，進步到依不同訂單選食材、估份量並經營食材與設備。")
-	body.text = "\n".join(lines)
+		progress += "\n🌱 營養調查 %d 分\n四個訂單分數：%s\n料理平均：%d 分\n\n你從理解營養素功能，進步到依不同訂單選食材、估份量，並運用營收管理食材與設備。" % [score1, "、".join(score_text), score2]
+	elif level < 2:
+		progress += "完成客人訪談與營養筆記後，即可開始料理委託。"
+	else:
+		progress += "完成訂單並服務客人，查看個人料理得分與本夜學習成果。"
+	var pages: Array[String] = [overview, energy, groups, progress]
+	journal_page = clampi(journal_page, 0, pages.size() - 1)
+	body.text = pages[journal_page]
+	var page_label := journal_panel.find_child("JournalPageLabel", true, false) as Label
+	page_label.text = "第 %d / %d 頁" % [journal_page + 1, pages.size()]
+	(journal_panel.find_child("JournalPrev", true, false) as Button).disabled = journal_page == 0
+	(journal_panel.find_child("JournalNext", true, false) as Button).disabled = journal_page == pages.size() - 1
 	if mode == "cook":
 		_update_recipe_ui()
+
+
+func _turn_journal_page(amount: int) -> void:
+	journal_page += amount
+	_update_journal()
 
 
 func _update_hud() -> void:
