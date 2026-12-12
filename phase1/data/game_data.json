@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "title": "國健署每日飲食指南",
+      "url": "https://www.hpa.gov.tw/Pages/EBook.aspx?fromsection=inarticle&nodeid=1208&sectioninfo=5096352"
+    }
+  ],
+  "preTest": [
+    {
+      "id": "pre1",
+      "question": "修補身體組織的重要原料？",
+      "options": [
+        "蛋白質",
+        "水",
+        "礦物質"
+      ],
+      "answer": 0,
+      "explanation": "蛋白質提供合成身體組織所需的胺基酸。"
+    },
+    {
+      "id": "pre2",
+      "question": "哪種食材主要提供澱粉？",
+      "options": [
+        "雞胸肉",
+        "糙米飯",
+        "酪梨"
+      ],
+      "answer": 1,
+      "explanation": "糙米飯含有澱粉，屬於醣類。"
+    },
+    {
+      "id": "pre3",
+      "question": "每克脂質約有幾大卡？",
+      "options": [
+        "4",
+        "7",
+        "9"
+      ],
+      "answer": 2,
+      "explanation": "脂質每克約9大卡。"
+    }
+  ],
+  "postTest": [
+    {
+      "id": "post1",
+      "question": "練球後想補充組織修補的材料，選哪項？",
+      "options": [
+        "雞胸肉",
+        "白開水",
+        "食用油"
+      ],
+      "answer": 0,
+      "explanation": "雞胸肉富含蛋白質。"
+    },
+    {
+      "id": "post2",
+      "question": "哪個組合提供主食與蛋白質？",
+      "options": [
+        "酪梨與堅果",
+        "糙米飯與豆腐",
+        "兩杯水"
+      ],
+      "answer": 1,
+      "explanation": "糙米飯提供澱粉，豆腐提供植物性蛋白質。"
+    },
+    {
+      "id": "post3",
+      "question": "醣10g、蛋白質5g、脂質5g，熱量約多少？",
+      "options": [
+        "80",
+        "105",
+        "150"
+      ],
+      "answer": 1,
+      "explanation": "10×4＋5×4＋5×9＝105大卡。"
+    }
+  ],
+  "level1": {
+    "requiredClues": 3,
+    "customer": {
+      "name": "備賽學生・小宇",
+      "story": "老闆，我剛跑完長距離訓練，肚子很餓，也想給肌肉修補的材料。今晚想搭配一份主食和一份豆魚蛋肉類，再吃點蔬菜。",
+      "needs": [
+        "carbohydrate",
+        "protein"
+      ]
+    },
+    "options": [
+      {
+        "id": "carbohydrate",
+        "label": "醣類：補充能量"
+      },
+      {
+        "id": "protein",
+        "label": "蛋白質：提供修補原料"
+      },
+      {
+        "id": "fat",
+        "label": "脂質：作為本餐主要補充重點"
+      }
+    ],
+    "hint": "……再讀一次他的兩個需求：運動後的能量，以及組織修補。想想哪些營養素分別負責這兩件事。不是勾越多越好。",
+    "objects": [
+      {
+        "id": "customer",
+        "sceneName": "晚歸的常客",
+        "kind": "customer",
+        "title": "小宇的晚餐委託",
+        "location": "右側座位區"
+      },
+      {
+        "id": "fridge",
+        "sceneName": "冰箱",
+        "kind": "clue",
+        "title": "冰箱營養標示",
+        "location": "左後方冰箱",
+        "body": "比較每 100 g 的營養標示。食物往往同時含有多種營養素，選料時要看實際含量。",
+        "showIngredients": true
+      },
+      {
+        "id": "chart",
+        "sceneName": "牆上圖表",
+        "kind": "clue",
+        "title": "牆上六大類圖表",
+        "location": "後牆，從吧台右側繞進廚房",
+        "body": "全穀雜糧、豆魚蛋肉、乳品、蔬菜、水果、油脂與堅果種子，是六大類食物。糙米飯、地瓜屬全穀雜糧；豆腐、蛋、魚、肉屬豆魚蛋肉。六大類食物與營養素是不同的分類概念。"
+      },
+      {
+        "id": "book",
+        "sceneName": "營養書架",
+        "kind": "clue",
+        "title": "書架營養手冊",
+        "location": "左側書架",
+        "body": "醣類是身體重要的能量來源。蛋白質提供生長與組織修補的原料。脂質也提供能量並協助吸收脂溶性維生素。均衡飲食需要多種營養素。"
+      },
+      {
+        "id": "energy",
+        "sceneName": "桌面熱量表",
+        "kind": "clue",
+        "title": "桌面熱量表",
+        "location": "右前方客桌的黃色冊子",
+        "body": "熱量估算＝蛋白質克數×4＋脂質克數×9＋醣類克數×4。譬如醣類10g、蛋白質5g、脂質5g，共105大卡。食物重量不等於營養素重量。"
+      }
+    ]
+  },
+  "level2": {
+    "note": "以下為遊戲過關區間，非個人醫療或飲食處方。區間含上下限，單位為大卡與克。",
+    "customers": [
+      {
+        "id": "runner",
+        "name": "小宇",
+        "ranges": {
+          "energy": [
+            400,
+            650
+          ],
+          "protein": [
+            25,
+            55
+          ],
+          "fat": [
+            5,
+            25
+          ],
+          "carbohydrate": [
+            40,
+            90
+          ]
+        },
+        "exampleGrams": {
+          "brown_rice": 200,
+          "chicken": 100,
+          "broccoli": 100
+        }
+      },
+      {
+        "id": "worker",
+        "name": "外食上班族・小晴",
+        "ranges": {
+          "energy": [
+            350,
+            550
+          ],
+          "protein": [
+            18,
+            40
+          ],
+          "fat": [
+            8,
+            25
+          ],
+          "carbohydrate": [
+            40,
+            80
+          ]
+        },
+        "exampleGrams": {
+          "sweet_potato": 200,
+          "tofu": 200,
+          "spinach": 100
+        }
+      }
+    ]
+  }
+}

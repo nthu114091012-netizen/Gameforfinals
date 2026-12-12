@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "basisGrams": 100,
+  "units": "g",
+  "note": "遊戲用教學估值，不同品種、品牌及烹調方式會影響數值。熱量以 P×4＋F×9＋C×4 計算。",
+  "items": [
+    {
+      "id": "brown_rice",
+      "name": "糙米飯",
+      "protein": 2.6,
+      "fat": 0.9,
+      "carbohydrate": 25.6
+    },
+    {
+      "id": "sweet_potato",
+      "name": "烤地瓜",
+      "protein": 1.6,
+      "fat": 0.2,
+      "carbohydrate": 27
+    },
+    {
+      "id": "chicken",
+      "name": "雞胸肉",
+      "protein": 31,
+      "fat": 3.6,
+      "carbohydrate": 0
+    },
+    {
+      "id": "salmon",
+      "name": "鮭魚",
+      "protein": 22,
+      "fat": 12,
+      "carbohydrate": 0
+    },
+    {
+      "id": "egg",
+      "name": "溫泉蛋",
+      "protein": 12.6,
+      "fat": 10.6,
+      "carbohydrate": 1.1
+    },
+    {
+      "id": "tofu",
+      "name": "豆腐",
+      "protein": 8,
+      "fat": 4.8,
+      "carbohydrate": 1.9
+    },
+    {
+      "id": "avocado",
+      "name": "酪梨",
+      "protein": 2,
+      "fat": 14.7,
+      "carbohydrate": 8.5
+    },
+    {
+      "id": "nuts",
+      "name": "堅果",
+      "protein": 20,
+      "fat": 54,
+      "carbohydrate": 21
+    },
+    {
+      "id": "broccoli",
+      "name": "花椰菜",
+      "protein": 2.8,
+      "fat": 0.4,
+      "carbohydrate": 6.6
+    },
+    {
+      "id": "spinach",
+      "name": "菠菜",
+      "protein": 2.9,
+      "fat": 0.4,
+      "carbohydrate": 3.6
+    }
+  ]
+}

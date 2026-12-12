@@ -8,7 +8,7 @@ export function createPlayer(scene,colliders){
  for(let x of [-.37,.37])part(new T.CapsuleGeometry(.085,.32,6,12),'#ffdac2',x,.83,0);
  const legs=[-.14,.14].map(x=>part(new T.CapsuleGeometry(.1,.27,6,12),'#47365b',x,.27,0));
  const keys=new Set(),stick=new T.Vector2();let phase=0;
- addEventListener('keydown',e=>{if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase())){e.preventDefault();keys.add(e.key.toLowerCase())}});
+ addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase())){e.preventDefault();keys.add(e.key.toLowerCase())}});
  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();stick.set(0,0)});
  const pad=document.querySelector('#joystick'),knob=pad.firstElementChild;let pointer=null;
  const move=e=>{const r=pad.getBoundingClientRect();stick.set((e.clientX-r.left-r.width/2)/40,(e.clientY-r.top-r.height/2)/40);if(stick.length()>1)stick.normalize();knob.style.transform='translate('+stick.x*35+'px,'+stick.y*35+'px)'};
@@ -21,3 +21,4 @@ export function createPlayer(scene,colliders){
  legs.forEach((l,i)=>l.rotation.x=v.lengthSq()?Math.sin(phase+i*Math.PI)*.25:0)}
  return {avatar,update,input};
 }
+
