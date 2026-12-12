@@ -1,0 +1,182 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>微光深夜食堂｜營養師老闆的秘方</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 60% 30%,#523780,#231942 76%);color:#FAF8FF;font:600 18px/1.5 "Microsoft JhengHei",sans-serif;min-height:100vh}header,main{width:min(1160px,95%);margin:auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{padding:16px 0}header b{color:#ffd166;letter-spacing:2px}button{font:inherit;background:#f2ebff;color:#3b1e6d;cursor:pointer;border:2px solid transparent;border-radius:14px;padding:9px 15px;min-height:50px;touch-action:manipulation}button:hover,button:focus-visible,.selected{border-color:#b56cff;background:#fff;color:#3b1e6d;box-shadow:0 0 0 3px #b56cff66}button:disabled{opacity:.55;cursor:default}header button,.ghost{background:#ffffff13;color:white;border:1px solid #ffffff50;font-size:16px}.gold{background:#ffd166;color:#231942;box-shadow:0 4px #ca7d43;padding:12px 28px}.purple{background:#3b1e6d;color:white}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(36px,5vw,74px);line-height:1.15;letter-spacing:2px;text-shadow:0 4px #251437}h2{font-size:clamp(21px,2.1vw,30px)}small,.small{font-size:15px;font-weight:600}main{padding-bottom:26px}.art{position:relative;overflow:hidden;border-radius:26px;background:#301958;border:1px solid #bc91eb55}.art svg{display:block;width:100%}.welcome{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;background:linear-gradient(90deg,#211336fc 5%,#301950ed 32%,transparent 65%);padding:5%}.welcome p{max-width:46%;color:#eedfff;margin:14px 0 24px}.warm{color:#ffd166}.track{display:flex;gap:8px;margin:12px 0;overflow:auto}.track span{flex:1;white-space:nowrap;text-align:center;padding:9px 5px;border-bottom:3px solid #765399;color:#c9b8e5;font-size:16px}.track .now{color:#ffd166;border-color:#ffd166}.panel{color:#231942;background:#faf8ff;border-radius:22px;padding:clamp(14px,2vw,28px);box-shadow:0 8px 28px #13092944}.grid{display:grid;grid-template-columns:repeat(var(--n,2),1fr);gap:11px;margin:14px 0}.grid button{min-width:0}.food{display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none}.icon{font-size:44px;line-height:1.4;filter:drop-shadow(0 4px 2px #42246922)}.food small{color:#674294}.bin{border:2px dashed #ae85d4;background:#fff;min-height:86px}.over{background:#ffe7a4!important;border-color:#ed9e41}.tip{background:#eee5ff;color:#48237b;border-radius:12px;padding:12px;margin:12px 0}.meter{height:9px;overflow:hidden;background:#e3d8f1;border-radius:20px;margin:6px 0 14px}.meter i{display:block;height:100%;background:#b56cff;border-radius:20px}.plate{display:grid;grid-template-columns:1fr 1fr;gap:18px}.tray{padding:12px;border-radius:18px;background:#f2ebff;border:2px dashed #b79ed8}.tray button{background:white;min-width:48px;padding:4px}.tray .row{margin:5px 0;gap:4px}.pass{color:#176451}.fail{color:#9d3f55}.stats{display:flex;gap:6px;flex-wrap:wrap}.stats span{border-radius:10px;background:#ede6fa;padding:5px 10px}.float{position:fixed;z-index:10;pointer-events:none;font-size:54px;transform:translate(-50%,-70%)}dialog{background:#faf8ff;color:#231942;border:none;border-radius:22px;padding:28px;width:min(490px,94%);font:inherit}dialog::backdrop{background:#180f34ab}.score{text-align:center;background:#efe5ff;padding:16px;border-radius:12px}.score strong{display:block;font-size:32px;color:#3b1e6d}a{color:inherit}article{border-top:1px solid #cfc1e1;padding:15px 0}input{width:100%;accent-color:#7131ad;height:30px}.strip{height:120px;margin-bottom:12px}.strip svg{position:absolute;right:0;width:580px;top:-61px}.strip div{position:absolute;inset:0;background:linear-gradient(90deg,#351b61 35%,transparent 80%);padding:18px 24px}.strip p{max-width:62%}.lamp{animation:pulse 3s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.72}}
+@media(max-width:780px){.plate{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)!important;gap:7px}body{font-size:16px}.welcome{position:relative;background:#311954;padding:22px}.welcome p{max-width:none}.art:not(.strip) svg{width:140%;margin-left:-40%}.track span{font-size:13px}.strip svg{right:-115px}.strip div{padding:12px;background:linear-gradient(90deg,#351b61 45%,transparent)}.strip p{font-size:14px}.strip h2{font-size:18px}header{padding:8px 0}button{padding:7px}.icon{font-size:34px}.food{touch-action:pan-y}.food.drag{touch-action:none}.tray .row{font-size:15px}}
+</style><header><b>☾　微光深夜食堂</b><div id="hud"></div><button id="sound">♫　音樂關</button></header><main id="app"></main><dialog id="pop"></dialog>
+<audio id="correct"></audio><audio id="wrong"></audio><script>
+const $=id=>document.getElementById(id),app=$('app'),pop=$('pop'),repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+function scene(){return `<svg viewBox="0 0 1100 530" aria-hidden="true"><defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#170e40"/><stop offset="1" stop-color="#a76cc4"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffe9a8" stop-opacity=".8"/><stop offset="1" stop-color="#ffb35e" stop-opacity="0"/></radialGradient>
+<linearGradient id="wood" x2="0" y2="1"><stop stop-color="#efa072"/><stop offset="1" stop-color="#985068"/></linearGradient></defs>
+<rect width="1100" height="530" fill="url(#sky)"/><circle cx="622" cy="106" r="43" fill="#fff1be"/><circle cx="638" cy="95" r="40" fill="#33215c"/>
+${repeat(60,i=>`<circle cx="${i*137%1100}" cy="${i*71%230}" r="${i%3*.7+.7}" fill="#fff6da"/>`)}
+${repeat(24,i=>`<g transform="translate(${i*48} ${165+i*83%95})"><rect width="46" height="220" fill="${i%2?'#382354':'#503774'}"/>${repeat(12,j=>`<rect x="${j%3*13+5}" y="${Math.floor(j/3)*21+10}" width="7" height="10" fill="${(i+j)%3?'#8061a5':'#ffc591'}"/>`)}</g>`)}
+<path fill="#492245" d="M0 0H1100V29H0ZM500 0h20v360h-20zm418 0h20v360h-20zM0 310h1100v160H0Z"/><path fill="#ad5c64" d="M0 308h1100v14H0Z"/>
+${repeat(3,i=>`<g transform="translate(${[482,950,1050][i]} ${[94,80,125][i]})"><path stroke="#241538" stroke-width="5" d="M0 0V-150"/><circle class="lamp" r="118" fill="url(#glow)" opacity="${coins>=3*(i+1)?1:.4}"/><rect x="-23" y="-56" width="46" height="112" rx="7" fill="#301838"/><rect x="-36" y="-46" width="72" height="92" rx="30" fill="${coins>=3*(i+1)?'#fff297':'#ffb667'}"/>${repeat(6,j=>`<path d="M-33 ${j*13-33}q33 7 66 0" fill="none" stroke="#e6804b" stroke-width="2"/>`)}</g>`)}
+<g stroke="#231942" stroke-width="5" stroke-linejoin="round">
+<path fill="#fff6e7" d="M624 436Q620 290 706 269H804Q894 292 898 440Z"/>
+<path fill="#3b1e6d" d="M687 278l23-10 14 49h68l14-49 23 10-11 51 28 105H665l27-105Z"/>
+<path fill="#ffc39e" d="M727 248v39q32 44 62 0v-39"/>
+<path fill="#ffdbc0" d="M665 165Q656 268 756 281Q851 274 853 157Q765 59 665 165Z"/>
+<path fill="#302044" d="M667 214Q627 144 663 103L644 108Q674 64 718 66L698 48Q746 33 787 60Q855 49 876 122L862 113Q876 159 846 208L832 148L808 174L800 128Q768 171 718 180L744 141Q705 170 680 169Z"/>
+<path fill="none" stroke="#5e467d" stroke-width="9" d="M679 124q24-37 78-43m42 1q31 5 44 37"/>
+<path d="M690 194l36-4m59 0 35 4m-78 50q14 7 28-2" fill="none" stroke-linecap="round"/>
+<ellipse cx="711" cy="208" rx="5" ry="8"/><ellipse cx="802" cy="208" rx="5" ry="8"/>
+<path stroke="#fba499" stroke-width="9" stroke-linecap="round" d="M686 224h17m105 0h17"/>
+<path fill="#b56cff" d="M674 380h166v22H674z"/><circle cx="755" cy="351" r="13" fill="#ffd166"/>
+<path fill="url(#wood)" d="M0 412H1100V530H0Z"/><path stroke="#b96862" d="M0 479h1100M0 505h1100"/>
+<ellipse cx="752" cy="483" rx="148" ry="24" fill="#673451" stroke="none"/>
+<path fill="#fff3e2" d="M620 410Q645 513 838 477L884 410Z"/><ellipse cx="752" cy="410" rx="132" ry="38" fill="#ffb84e"/>
+<path fill="none" stroke="#ffe995" stroke-width="8" d="M644 404q39-28 79 1t83 0m-151 15q32-19 61 1t86 0"/>
+<ellipse cx="797" cy="401" rx="42" ry="26" fill="ivory"/><ellipse cx="797" cy="401" rx="21" ry="16" fill="#ff993c" stroke="none"/>
+<path fill="#77c797" d="M668 396l-23-45 49-14 20 57Z"/><path stroke="#ffe5c4" stroke-width="7" d="M838 393l119-91M853 397l124-73"/>
+<path stroke="#fff" opacity=".7" stroke-linecap="round" stroke-width="7" d="M721 365q-23-16 0-41m25 42q19-19 0-37" fill="none"/></g></svg>`}
+// 每 100 克的教學估值，依序為醣、蛋白質、脂質、纖維、維生素 C、鐵
+const food=[
+['🍚','糙米飯',24,3,1,1.6,0,.5],['🍗','雞胸肉',0,31,4,0,0,1],['🥑','酪梨',2,2,15,7,10,.6],['🥦','花椰菜',4,3,.4,3,65,.7],['🍠','烤地瓜',21,2,.2,3,15,.6],['🥚','茶葉蛋',1,13,10,0,0,1.8],['🥝','奇異果',12,1,.5,3,85,.3],['🥜','花生',10,26,49,8,0,4.5],['🫘','熟扁豆',12,9,.4,8,1.5,3.3],['🧋','珍珠奶茶',15,1,2,0,0,0],['🍟','炸薯條',37,3,15,4,5,.8],['🐟','烤鮭魚',0,22,12,0,0,.5]]
+const cat=['醣類','蛋白質','脂質','維生素與礦物質'],roles=[0,1,2,3,0,1,3,2,1,0,0,1]
+const pre=[
+['哪一類營養素是米飯中主要的能量來源？',cat,0,'米飯中的澱粉屬於醣類，消化後可提供葡萄糖。'],
+['跑步後，身體修補肌肉組織需要哪種原料？',['水','蛋白質','鈣','膳食纖維'],1,'蛋白質消化成胺基酸，能用來合成身體蛋白質。'],
+['每公克提供最多熱量的是哪一類？',cat,2,'每克脂質約 9 大卡，醣類、蛋白質各約 4 大卡。']]
+const post=[
+['早上只有茶葉蛋和水，想補充澱粉，還要帶哪一樣？',[2,1,4,5],2,'地瓜屬於全穀雜糧類，含有豐富澱粉。'],
+['哪一樣能為練球後的組織修補提供較多胺基酸？',[11,9,6,0],0,'魚肉富含蛋白質，消化後可提供胺基酸。'],
+['一份點心有醣類 10 克、蛋白質 5 克、脂質 5 克，共約幾大卡？',['80 大卡','105 大卡','120 大卡','180 大卡'],1,'10 × 4 ＋ 5 × 4 ＋ 5 × 9 ＝ 105 大卡。']]
+const prep=[
+['阿哲加班到深夜。哪份主食富含澱粉，能為他補充能量？',[5,0,1,2],1,'穀物中的澱粉能分解成葡萄糖，每克醣類約提供 4 大卡。','……看看哪一份來自穀物。'],
+['小宇練完長跑，哪樣食材每 100 克含最多蛋白質？',[3,9,4,1],3,'雞胸肉富含蛋白質，能提供組織修補所需的胺基酸。','想想肌肉的主要組成，先找原本就是肌肉的食材。'],
+['想補充不飽和脂肪，哪一種水果特別合適？',[2,6,0,3],0,'酪梨富含脂質，能提供能量，也有助於吸收脂溶性維生素。','切開後，哪一樣的果肉吃起來像奶油？'],
+['小晴想搭配富含維生素 C 的蔬菜，該進哪一樣？',[5,11,3,0],2,'花椰菜含有維生素 C，也能提供膳食纖維。','……找找餐盤裡能吃到花蕾的那一樣。']]
+const batches=[[1,0,2],[3,5,4],[7,6,11],[8,2,0]]
+const orders=[
+['🏃','備賽高中生・小宇','跑完五千公尺，腿好累。幫我補回能量，也給肌肉一些修補的材料吧。',[0,1,6,9,2,3],[['醣類',0,35],['蛋白質',1,25],['維生素 C',4,40]],650,'糙米飯 150 g、雞胸肉 100 g、奇異果 100 g。澱粉補充能量，蛋白質提供胺基酸，水果補充維生素 C。','先留一格給主食，再找修補組織的原料。'],
+['💻','熬夜工程師・阿哲','最近外食多、排便不順。想多吃纖維，今晚也想試試少一點醣的搭配。',[4,3,11,9,2,10],[['纖維',3,8],['蛋白質',1,20],['醣類占比',6,45]],550,'花椰菜、鮭魚、酪梨各 100 g。蔬果提供纖維，魚肉補充蛋白質。記得也要喝水。','想想看，有沒有同時含纖維和油脂的食物？'],
+['💼','外食上班族・小晴','今天想吃植物性的鐵來源，再搭配維生素 C 和一份主食。',[6,0,9,8,4,3],[['鐵',5,3.5],['維生素 C',4,50],['主食',7,1],['豆類',8,1]],600,'熟扁豆、奇異果、糙米飯各 100 g。豆類含非血基質鐵，維生素 C 有助於吸收這類鐵。','……把豆類和新鮮蔬果放在一起想想。']]
+const phases=['營業前盤點','備料大檢視','冰箱收納術','常客專屬餐盤','深夜學習回顧'],lists=[pre,prep,batches,orders,post],name=i=>food[i][1],icon=i=>food[i][0],label=i=>typeof i==='number'?icon(i)+' '+name(i):i
+let p=-1,k=0,score=0,coins=0,served=0,wrong=[],marks=[0,0],attempt=0,start=0,picked={},sel=null,locked=false,earned=[0,0,0],drag=null
+const q=()=>lists[p][k],training=()=>p>0&&p<4,btn=(s,action,cls='')=>`<button class="${cls}" onclick="${action}">${s}</button>`,grid=(n,s)=>`<div class="grid" style="--n:${n}">${s}</div>`,stats=()=>`★ ${score} 分　食材幣 ${coins}　燈籠 ${Math.min(3,Math.floor(coins/3))}/3　滿意 ${served}/3`
+function home(){p=-1;$('hud').textContent='';app.innerHTML=`<section class="art">${scene()}<div class="welcome"><b class="warm">深 夜 營 業 中　 ✦　 5–10 分鐘</b><h1>微光深夜食堂</h1><h2 class="warm">營養師老闆的秘方</h2><p>「……又忙到這麼晚？坐吧。」<br>有人剛下班，有人剛跑完最後一圈。今晚，換你繫上圍裙，用一份剛好的晚餐照顧三位老常客。</p>${btn('開始營業　→','begin()','gold')}</div></section><div class="track">${phases.map(s=>'<span>'+s+'</span>').join('')}</div><center class="small">點選或用方向鍵移動、Enter 確認　｜　不限時，前後測不計經營分</center>`;focusFirst()}
+function begin(){score=coins=served=p=k=0;wrong=[];marks=[0,0];earned=[0,0,0];load()}
+function load(){window.scrollTo(0,0);attempt=0;locked=false;sel=null;picked={};start=performance.now();render();focusFirst();window.scrollTo(0,0)}
+function focusFirst(){app.querySelector('button')?.focus({preventScroll:true})}
+function render(){
+ $('hud').textContent=stats()
+ const t=q(),who=p===3?t[0]+' '+t[1]:'老闆手記',line=['開門前，先看看你記得多少。','挑對食材，替今晚的菜單備料。','每樣食材含多種養分，依本店代表營養素歸位。','挑三道菜，拖到餐盤或直接點選。','打烊前，再看一次今晚學到的秘方。'][p]
+ app.innerHTML=`<div class="track">${phases.map((s,i)=>'<span class="'+(i===p?'now':'')+'">'+(i<p?'✓ ':'')+s+'</span>').join('')}</div><section class="art strip">${scene()}<div><h2 class="warm">${who}</h2><p>${line}</p></div></section><section class="panel"><div class="row"><b>${phases[p]}　${k+1} / ${lists[p].length}</b>${training()?'<small id="clock"></small>':'<small>獨立作答，答完自動換題</small>'}</div>${training()?'<div class="meter"><i id="bar"></i></div>':'<br>'}<div id="work"></div><div class="row"><span id="msg" role="status"></span>${training()?btn('看老闆筆記 · 本題改為 60 分','hint()'):''}</div></section>`
+ if(p===2)sortUI()
+ else if(p===3)plateUI()
+ else $('work').innerHTML='<h2>'+t[0]+'</h2>'+grid(2,t[1].map((v,i)=>btn(typeof v==='number'?'<span class="icon">'+icon(v)+'</span>'+name(v):v,'answer('+i+')','food')).join(''))
+ tick()
+}
+function left(){return Math.max(0,15-(performance.now()-start)/1000)}
+function tick(){if(!$('bar')||locked)return;const s=attempt?0:left();$('bar').style.width=s/15*100+'%';$('clock').textContent=attempt?'重試答對 +60 分':'快速出餐 +'+Math.ceil(s)*4+' 分 · 不限時'}
+setInterval(tick,150)
+function card(i,action,extra,active){return `<button data-food="${i}" class="food drag ${active?'selected':''}" onclick="${action}(${i})"><span class="icon">${icon(i)}</span>${name(i)}<small>${extra}</small></button>`}
+function sortUI(){
+ $('work').innerHTML='<h2>先點食材，再點保鮮盒，或直接拖進盒裡。</h2>'+grid(3,q().map(i=>card(i,'selectFood',i in picked?'已放入 '+cat[picked[i]]:sel===i?'選取中':'待收納',sel===i)).join(''))+grid(4,cat.map((c,j)=>`<button class="bin" data-bin="${j}" onclick="assign(${j})">${c}<br><small>${q().filter(i=>picked[i]===j).map(name).join('、')||'＋ 放入'}</small></button>`).join(''))+btn('檢查收納　→','verify()','purple')
+}
+function selectFood(i){sel=i;sortUI();app.querySelector('.bin').focus({preventScroll:true});$('msg').textContent='已選 '+name(i)}
+function assign(j){if(sel===null)return say('先選一樣食材。');picked[sel]=j;sel=null;sortUI();say('想換盒子，重新選取食材即可。');(app.querySelectorAll('[data-food]')[[...q()].findIndex(i=>!(i in picked))]||app.querySelector('.purple')).focus({preventScroll:true})}
+function verify(){if(q().some(i=>!(i in picked)))return say('還有食材沒有放入盒子。');check(q().every(i=>picked[i]===roles[i]))}
+function say(s){$('msg').textContent=s}
+function plateUI(){
+ const t=q()
+ $('work').innerHTML='<h2>'+t[2]+'</h2><div class="plate"><div>'+grid(3,t[3].map(i=>card(i,'toggle',i in picked?'移出餐盤':'＋ 加入',i in picked)).join(''))+'<small>每道菜可調 50–200 g。熱量依醣類、蛋白質每克 4 大卡，脂質每克 9 大卡估算。<br>數值是教學估值，目標為本題設定。健康指數只代表遊戲進度。</small></div><div><div class="tray" data-bin="plate" id="tray"></div><div id="dash"></div>'+btn('確認出餐　→','deliver()','purple')+'</div></div>'
+ $('tray').innerHTML='<b>專屬餐盤　'+Object.keys(picked).length+' / 3</b>'+ (Object.keys(picked).map(i=>`<div class="row"><label for="r${i}">${label(+i)}　<span id="g${i}">${picked[i]}</span> g</label><button onclick="toggle(${i})">移除</button></div><input id="r${i}" type="range" min="50" max="200" step="10" value="${picked[i]}" oninput="picked[${i}]=+this.value;$('g${i}').textContent=this.value;dashboard()">`).join('')||'<p>把三道菜放到這裡</p>')
+ dashboard()
+}
+function toggle(i,add=false){if(i in picked){if(!add)delete picked[i]}else if(Object.keys(picked).length<3)picked[i]=100;else return say('餐盤滿了，先移除一道。');plateUI();say('');app.querySelector('[data-food="'+i+'"]').focus({preventScroll:true})}
+function dashboard(){
+ let a=Array(6).fill(0)
+ for(const i in picked)a=a.map((v,j)=>v+food[i][j+2]*picked[i]/100)
+ const kcal=a[0]*4+a[1]*4+a[2]*9,ratio=[4,4,9].map((m,i)=>a[i]*m*100/(kcal||1))
+ a.push(ratio[0],Number(!!(picked[0]||picked[4])),Number(!!picked[8]))
+ let ok=kcal<=q()[5]
+ let html='<div class="row"><b>'+kcal.toFixed(1)+' / '+q()[5]+' 大卡</b><span>'+(ok?'符合上限':'超過上限')+'</span></div>'
+ const meter=(v,color)=>'<div class="meter"><i style="width:'+Math.min(100,v)+'%;background:'+color+'"></i></div>'
+ html+=ratio.map((v,i)=>'<small>'+cat[i]+' '+a[i].toFixed(1)+' g　'+v.toFixed(1)+'%</small>'+meter(v,['#b56cff','#549e91','#e29a31'][i])).join('')+'<small>維生素 C '+a[4].toFixed(1)+' mg　鐵 '+a[5].toFixed(1)+' mg　纖維 '+a[3].toFixed(1)+' g</small>'+meter(a[4],'#e37ea2')
+ html+='<div class="stats small">'+q()[4].map(([title,i,v])=>{const pass=i===6?kcal>0&&a[i]<v:a[i]>=v;ok=ok&&pass;return '<span class="'+(pass?'pass':'fail')+'">'+(pass?'✓ ':'✗ ')+title+(i>=7?'一份以上':i===6?' < 45%':' ≥ '+v+(i>=4?' mg':' g'))+'</span>'}).join('')+'</div>'
+ $('dash').innerHTML=html;return ok
+}
+function deliver(){if(Object.keys(picked).length!==3)return say('要剛好三道菜才能送出。');check(dashboard())}
+function info(){let t=q()
+ if(p===2){let a=t.map(i=>name(i)+' → '+cat[roles[i]]).join('、');return ['第 '+(k+1)+' 批　'+t.map(name).join('、'),a,['米飯的澱粉提供能量，雞肉提供胺基酸，酪梨富含油脂。','深色蔬菜提供微量營養素，蛋能提供蛋白質，地瓜富含澱粉。','花生含較多油脂，奇異果含維生素 C，鮭魚也是蛋白質來源。','扁豆也含澱粉，本題按豆類提供的植物性蛋白質歸類。酪梨含油脂，米飯含澱粉。'][k],'先分辨主食、豆魚蛋肉、油脂和蔬果，再想想各自的代表養分。']}
+ if(p===3)return [t[1]+'　'+t[2],t[6].split('。')[0],t[6],t[7]]
+ return [t[0],label(t[1][t[2]]),t[3],t[4]]
+}
+function record(){const id=p+'-'+k;if(!wrong.some(w=>w.id===id))wrong.push({id,phase:phases[p],data:info()})}
+function answer(i){if(locked)return;let ok=i===q()[2];if(training())return check(ok);if(ok)marks[p===0?0:1]++;else record();next()}
+function next(){if(++k>=lists[p].length){k=0;p++}if(p===5)results();else load()}
+function modal(title,body,action,caption){pop.innerHTML='<h2>'+title+'</h2><p>'+body+'</p>'+btn(caption,action,'purple');pop.showModal();pop.querySelector('button').focus()}
+pop.oncancel=e=>e.preventDefault()
+function hint(){attempt=Math.max(2,attempt);tick();modal('老闆的營養筆記',info()[2],'pop.close()','回去調整')}
+function check(ok){
+ if(locked)return
+ if(!ok){record();soundFX(false);attempt++;tick();if(attempt>1)return hint();return modal('……先別急。',info()[3],'pop.close()','再試一次')}
+ locked=true
+ let bonus=attempt?0:Math.ceil(left())*4,points=(attempt?60:100)+bonus
+ earned[p-1]+=points;score+=points;coins++;if(p===3)served++
+ $('hud').textContent=stats();soundFX(true)
+ let prize=coins%3===0?'點亮第 '+coins/3+' 盞燈籠！':''
+ if(p===3)prize+='　'+q()[1]+' 滿意地吃完了。'
+ if(k===lists[p].length-1)prize+='<br>本關 '+earned[p-1]+' 分，解鎖「'+phases[p+1]+'」'
+ modal(bonus?'手腳真俐落。':'……嗯，剛剛好。',info()[2]+'<div class="tip">+'+points+' 分（快速出餐 +'+bonus+'）<br>星光食材幣 +1　'+prize+'<br>常客健康指數 '+Math.round(coins/11*100)+'%</div>','pop.close();next()','繼續　→')
+}
+function results(){
+ const pct=i=>100*marks[i]/lists[i*4].length,gain=pct(1)-pct(0)
+ app.innerHTML='<section class="panel"><h2>打烊了　｜　'+(score>=1300?'深夜營養大師':score>=900?'微光暖心主廚':'見習備料學徒')+'</h2>'+grid(2,marks.map((m,i)=>'<div class="score">'+(i?'後測':'前測')+'　'+m+' / '+lists[i*4].length+'<strong>'+pct(i).toFixed(1)+'%</strong></div>').join(''))+'<h2>答對率變化 '+(gain>0?'+':'')+gain.toFixed(1)+' 個百分點</h2><div class="tip">食堂總積分 '+score+'　｜　備料 '+earned[0]+'・分類 '+earned[1]+'・餐盤 '+earned[2]+'<br>星光食材幣 '+coins+'　健康指數 '+Math.round(coins/11*100)+'%　滿意常客 '+served+' 位</div><div class="row"><h2>錯題筆記本　'+wrong.length+' 題</h2>'+btn('再開一晚','begin()','purple')+'</div>'+(wrong.map(({phase,data:d})=>'<article><small>'+phase+'</small><h3>'+d[0]+'</h3><b class="pass">參考答案　'+d[1]+'</b><p>'+d[2]+'</p></article>').join('')||'今晚沒有錯題。')+'<p class="small">延伸閱讀　<a href="https://ods.od.nih.gov/factsheets/iron-HealthProfessional/" target="_blank" rel="noopener">NIH 鐵與維生素 C</a></p></section>'
+ window.scrollTo(0,0);focusFirst()
+}
+app.onpointerdown=e=>{
+ const el=e.target.closest('[data-food]');if(!el||e.button!==0)return
+ drag={el,i:+el.dataset.food,x:e.clientX,y:e.clientY,id:e.pointerId}
+ el.setPointerCapture(e.pointerId)
+}
+function clearDrag(){if(!drag)return;drag.ghost?.remove();drag.target?.classList.remove('over');drag=null}
+app.onpointercancel=clearDrag
+app.onpointermove=e=>{
+ if(!drag||e.pointerId!==drag.id)return
+ let d=drag,x=e.clientX,y=e.clientY
+ if(!d.ghost&&Math.hypot(x-d.x,y-d.y)<8)return
+ if(!d.ghost){d.ghost=document.createElement('div');d.ghost.className='float';d.ghost.textContent=icon(d.i);document.body.append(d.ghost)}
+ d.ghost.style.left=x+'px';d.ghost.style.top=y+'px'
+ d.target?.classList.remove('over');d.target=document.elementFromPoint(x,y)?.closest('[data-bin]');d.target?.classList.add('over')
+ if(y>innerHeight-45)window.scrollBy(0,18)
+}
+app.onpointerup=e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ const d=drag;clearDrag();if(!d.ghost)return
+ d.el.onclick=null
+ if(p===2){sel=d.i;if(d.target)assign(+d.target.dataset.bin);else selectFood(sel)}
+ else if(d.target)toggle(d.i,true);else plateUI()
+}
+document.addEventListener('keydown',e=>{
+ if(pop.open||!e.key.startsWith('Arrow')||e.target.tagName==='INPUT'&&['ArrowLeft','ArrowRight'].includes(e.key))return
+ e.preventDefault()
+ const all=[...document.querySelectorAll('header button,main button,main input')],cur=document.activeElement
+ const r=cur.getBoundingClientRect(),horizontal=['ArrowLeft','ArrowRight'].includes(e.key),dir=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1
+ let best=null,min=Infinity
+ for(const el of all){let b=el.getBoundingClientRect(),x=b.x+b.width/2-r.x-r.width/2,y=b.y+b.height/2-r.y-r.height/2,along=dir*(horizontal?x:y),across=Math.abs(horizontal?y:x)
+ if(along>4&&along+across*2<min){best=el;min=along+across*2}}
+ ;(best||all[(all.indexOf(cur)+dir+all.length)%all.length]).focus()
+})
+let ctx,music=false,loop,beat=0
+function audio(){if(!ctx&&window.AudioContext)ctx=new AudioContext();if(ctx?.state==='suspended')ctx.resume()}
+document.addEventListener('click',audio,true)
+function note(f,d,v,delay=0,type='sine'){
+ if(!ctx)return
+ const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay
+ o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+d+.02)
+}
+function soundFX(ok){const src=document.querySelector(ok?'#correct':'#wrong')?.getAttribute('src');if(src)new Audio(src).play().catch(()=>chime(ok));else chime(ok)}
+function chime(ok){note(ok?659:294,.45,.09);note(ok?988:220,.62,.075,.16)}
+$('sound').onclick=()=>{music=!music;$('sound').textContent=music?'♫　音樂開':'♫　音樂關';clearInterval(loop);if(!music)return
+ function play(){let chord=[[196,247,294,370],[165,196,247,294],[131,165,196,247],[147,185,220,294]][Math.floor(beat/8)%4]
+ if(beat%4===0){chord.forEach((n,i)=>note(n,1.4,.018,i*.025));note(chord[0]/2,.6,.045)}
+ if(beat%2)note(chord[[2,1,3,2,0,2,3,1][Math.floor(beat/2)%8]]*2,.52,.016,0,'triangle')
+ beat++}
+ play();loop=setInterval(play,60000/210)}
+home()
+</script></html>
