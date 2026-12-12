@@ -13,6 +13,7 @@ On Windows, you can also launch `Godot/開啟遊戲.bat` to serve the Web build 
 ## Project contents
 
 - `Godot/` — Godot 4.7.2 project and Web export (`HTML`, JavaScript, WebAssembly, PCK).
+- `NightCanteenGodot/` — 另一款「微光深夜食堂：生物體的營養」Godot 4.7.2 版本，含前後測、三關題目、Blender 場景原始檔與音效。以 Godot 開啟 `NightCanteenGodot/project.godot`，按 F5 遊玩；題庫請編輯 `NightCanteenGodot/game_data.json`。
 - `Blender/` — editable `.blend`, runtime `.glb`, and procedural Blender Python source. A copy of the current Blender project is also in `C:\blender\NightCanteenProject`.
 - `docs/TEACHER_GUIDE.md` — learning goals, answer notes, and classroom prompts.
 - `docs/SOURCES.md` — nutrition teaching references.

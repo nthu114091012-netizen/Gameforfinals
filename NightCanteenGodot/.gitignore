@@ -1,0 +1,5 @@
+.godot/
+*.import
+*.blend1
+*.blend2
+scripts/extract_data.cjs
