@@ -1,10 +1,17 @@
-; Godot project: Nutrition Lab Keys
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
 config_version=5
 
 [application]
 
-config/name="養分與熱量：營養實驗室"
-config/description="面向七年級的營養素與熱量計算教育遊戲。"
+config/name="夜行食堂｜養分與熱量 KEY 任務"
+config/description="七年級沉浸式營養教育遊戲：探索食堂、認識營養、配置餐點並計算熱量。"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
@@ -20,5 +27,4 @@ window/stretch/mode="canvas_items"
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-textures/default_filters/use_nearest_mipmap_filter=false
 environment/defaults/default_clear_color=Color(0.055, 0.09, 0.13, 1)
