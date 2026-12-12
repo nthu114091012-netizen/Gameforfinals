@@ -396,7 +396,7 @@ func _build_ui() -> void:
 
 func _build_journal(root: Control) -> PanelContainer:
 	var p := _panel(root, Rect2(0, 0, 760, 650), Color(0.06, 0.09, 0.1, 0.98))
-	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_center_panel(p)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	p.add_child(box)
@@ -413,7 +413,7 @@ func _build_journal(root: Control) -> PanelContainer:
 
 func _build_cook_panel(root: Control) -> PanelContainer:
 	var p := _panel(root, Rect2(0, 0, 1030, 650), Color(0.07, 0.09, 0.1, 0.97))
-	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_center_panel(p)
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 8)
 	p.add_child(outer)
@@ -467,7 +467,7 @@ func _build_cook_panel(root: Control) -> PanelContainer:
 
 func _build_market_panel(root: Control) -> PanelContainer:
 	var p := _panel(root, Rect2(0, 0, 700, 660), Color(0.07, 0.09, 0.1, 0.98))
-	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_center_panel(p)
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 8)
 	p.add_child(outer)
@@ -1337,6 +1337,14 @@ func _panel(parent: Control, rect: Rect2, color: Color) -> PanelContainer:
 	p.add_theme_stylebox_override("panel", style)
 	parent.add_child(p)
 	return p
+
+
+func _center_panel(panel: Control) -> void:
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -panel.size.x * 0.5
+	panel.offset_top = -panel.size.y * 0.5
+	panel.offset_right = panel.size.x * 0.5
+	panel.offset_bottom = panel.size.y * 0.5
 
 
 func _label(text: String, size: int, color: Color) -> Label:
