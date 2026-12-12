@@ -401,11 +401,16 @@ func _build_journal(root: Control) -> PanelContainer:
 	box.add_theme_constant_override("separation", 12)
 	p.add_child(box)
 	box.add_child(_label("📖 老闆的營養調查日誌", 24, GOLD))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size.y = 500
+	box.add_child(scroll)
 	var body := _label("", 17, INK)
 	body.name = "JournalBody"
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size.y = 500
-	box.add_child(body)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(body)
 	var close := _button("收起日誌（J）", func(): journal_panel.hide())
 	box.add_child(close)
 	return p
