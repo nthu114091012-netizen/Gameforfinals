@@ -4,7 +4,7 @@ extends Node3D
 const SAVE_PATH := "user://night_canteen_progress.cfg"
 const FONT_PATH := "res://assets/fonts/NotoSansTC-VF.ttf"
 const FOOD := [
-	{"name":"白飯", "emoji":"🍚", "c":41.0, "p":3.1, "f":0.3, "color":Color("f3ead5"), "group":"carb"},
+	{"name":"白飯", "emoji":"🍚", "c":28.4, "p":2.7, "f":0.3, "color":Color("f3ead5"), "group":"carb"},
 	{"name":"雞胸肉", "emoji":"🍗", "c":0.0, "p":23.3, "f":2.1, "color":Color("e7b982"), "group":"protein"},
 	{"name":"雞蛋", "emoji":"🥚", "c":1.6, "p":12.7, "f":8.9, "color":Color("f2d271"), "group":"protein"},
 	{"name":"板豆腐", "emoji":"⬜", "c":1.9, "p":9.6, "f":5.5, "color":Color("f6f1dc"), "group":"protein"},
@@ -14,10 +14,10 @@ const FOOD := [
 	{"name":"香菇", "emoji":"🍄", "c":4.9, "p":2.4, "f":0.1, "color":Color("a87754"), "group":"veg", "cost":24, "new":true},
 ]
 const CUSTOMERS := [
-	{"name":"阿凱", "shirt":Color("397fa6"), "pos":Vector3(-5.4, 0.0, -0.5), "request":"運動後想補充蛋白質，配一點主食和蔬菜。", "needs":["protein", "carb", "veg"], "pay":70},
-	{"name":"小芸", "shirt":Color("ce6f72"), "pos":Vector3(5.5, 0.0, 2.8), "request":"想吃魚或豆蛋類，還想搭配一份蔬菜。", "needs":["protein", "veg"], "pay":62},
-	{"name":"阿哲", "shirt":Color("806bc0"), "pos":Vector3(-2.4, 0.0, 4.05), "request":"今天想吃植物系的主食與蔬菜，試試不同搭配。", "needs":["carb", "veg"], "pay":58},
-	{"name":"奶奶", "shirt":Color("d49349"), "pos":Vector3(5.3, 0.0, 5.05), "request":"幫我準備有主食和蛋白質食材的暖心餐點。", "needs":["protein", "carb"], "pay":66},
+	{"name":"阿凱", "shirt":Color("397fa6"), "pos":Vector3(-5.4, 0.0, -0.5), "request":"運動後想補充蛋白質，配一點主食和蔬菜。", "needs":["protein", "carb", "veg"], "target":{"白飯":100,"雞胸肉":100,"花椰菜":50}, "pay":70},
+	{"name":"小芸", "shirt":Color("ce6f72"), "pos":Vector3(5.5, 0.0, 2.8), "request":"想吃豆蛋類蛋白質，還想搭配一份蔬菜。", "needs":["protein", "veg"], "target":{"雞蛋":100,"板豆腐":50,"花椰菜":100}, "pay":62},
+	{"name":"阿哲", "shirt":Color("806bc0"), "pos":Vector3(-2.4, 0.0, 4.05), "request":"今天想吃植物系主食和蔬菜，試試不同搭配。", "needs":["carb", "veg"], "target":{"地瓜":100,"白飯":50,"花椰菜":100}, "pay":58},
+	{"name":"奶奶", "shirt":Color("d49349"), "pos":Vector3(5.3, 0.0, 5.05), "request":"幫我準備有主食和豆蛋白質的暖心餐點。", "needs":["protein", "carb"], "target":{"白飯":100,"板豆腐":100,"雞蛋":50}, "pay":66},
 ]
 const ROOM_W := 18.0
 const ROOM_D := 13.0
@@ -200,10 +200,18 @@ func _build_world() -> void:
 	_add_tree(Vector3(-9.3, 0.0, 8.1))
 	_add_tree(Vector3(9.3, 0.0, 8.1))
 	# 明亮薄荷色廚房檯面與胡桃木用餐區
-	_add_furniture("食堂吧台", Vector3(0, 0.65, -3.7), Vector3(8.5, 1.3, 1.0), WOOD)
-	_add_box("吧台薄荷檯面", Vector3(0, 1.34, -3.7), Vector3(8.55, 0.12, 1.05), MINT, false)
-	_add_furniture("廚房料理檯", Vector3(0, 0.8, -5.0), Vector3(7.5, 1.6, 0.8), Color("bd7042"))
-	_add_box("廚房青綠檯面", Vector3(0, 1.62, -5.0), Vector3(7.55, 0.12, 0.84), Color("64b8a4"), false)
+	# 木質食堂吧台分成左右兩段，中間留出寬敞通道，玩家可直接走進廚房。
+	for side in [-1.0, 1.0]:
+		var counter_x: float = side * 3.25
+		_add_furniture("木吧台分段", Vector3(counter_x, 0.65, -2.8), Vector3(4.8, 1.3, 1.0), Color("59351f"))
+		_add_box("吧台拋光胡桃木檯面", Vector3(counter_x, 1.34, -2.8), Vector3(4.9, 0.12, 1.08), Color("8b512e"), false)
+		_add_box("吧台金屬包邊", Vector3(counter_x, 1.41, -2.8), Vector3(4.9, 0.025, 1.08), Color("d49b53"), false)
+	# 料理工作區左右展開，中央保留從入口到備餐台的直通走道。
+	for side in [-1.0, 1.0]:
+		var prep_x: float = side * 3.45
+		_add_furniture("加寬不鏽鋼備餐檯", Vector3(prep_x, 0.8, -5.2), Vector3(5.5, 1.6, 0.9), Color("7f6654"))
+		_add_box("不鏽鋼檯面", Vector3(prep_x, 1.62, -5.2), Vector3(5.56, 0.12, 0.96), Color("aeb9b5"), false)
+		_add_box("厚實木檯面飾條", Vector3(prep_x, 1.68, -5.2), Vector3(5.58, 0.06, 1.0), Color("85502e"), false)
 	_add_dining_table("靠窗木桌", Vector3(-5.5, 0, -1.4), Vector2(2.5, 1.5), WOOD)
 	_add_box("客桌暖色桌巾", Vector3(-5.5, 1.12, -1.4), Vector3(2.35, 0.08, 1.38), Color("d87d52"), false)
 	_add_furniture("客人椅", Vector3(-5.5, 0.25, 0.0), Vector3(1.3, 0.5, 0.8), Color("a85b39"))
@@ -231,19 +239,32 @@ func _build_world() -> void:
 	_add_prop("冰箱", Vector3(7.3, 1.2, -4.8), Vector3(1.2, 2.4, 1.4), Color("9acfc2"))
 	_add_box("冰箱門", Vector3(7.3, 1.2, -4.06), Vector3(1.06, 2.24, 0.08), Color("b5ddd0"), false)
 	_add_box("冰箱把手", Vector3(7.67, 1.2, -3.98), Vector3(0.06, 0.52, 0.08), Color("567b72"), false)
-	_add_prop("砧板與刀具", Vector3(-2.1, 1.75, -5.0), Vector3(1.35, 0.12, 0.85), Color("d6b982"))
-	_add_prop("平底鍋爐台", Vector3(0.0, 1.72, -5.0), Vector3(1.4, 0.16, 1.0), Color("2e3439"))
-	_add_prop("湯鍋", Vector3(2.0, 1.78, -5.0), Vector3(1.05, 0.42, 0.9), Color("9a9da0"))
-	_add_prop("烤箱", Vector3(4.1, 1.1, -4.95), Vector3(1.1, 1.2, 0.9), Color("575b60"))
+	_add_prop("木砧板與菜刀", Vector3(-3.8, 1.76, -5.15), Vector3(1.3, 0.10, 0.68), Color("d6b982"))
+	_add_prop("備料陶碗", Vector3(-2.5, 1.78, -5.15), Vector3(0.54, 0.22, 0.54), Color("eee0c2"))
+	_add_prop("不鏽鋼洗滌槽", Vector3(3.2, 1.78, -5.16), Vector3(1.2, 0.14, 0.65), Color("687c7c"))
+	_add_prop("烤箱", Vector3(5.15, 1.12, -5.15), Vector3(0.9, 1.16, 0.78), Color("454b4a"))
 	_add_prop("營養筆記", Vector3(-6.4, 1.15, -2.25), Vector3(0.72, 0.06, 0.55), Color("e8d7a9"))
 	_add_prop("六大類圖表", Vector3(4.0, 2.5, -6.1), Vector3(1.8, 1.0, 0.06), Color("cfaa69"))
 	_add_prop("收銀台與採購簿", Vector3(6.4, 0.8, -0.5), Vector3(1.15, 1.6, 0.85), Color("ad6740"))
 	_add_box("收銀台薄荷檯面", Vector3(6.4, 1.62, -0.5), Vector3(1.2, 0.12, 0.9), MINT, false)
 	_add_sphere("收銀鈴", Vector3(6.4, 1.76, -0.5), 0.13, GOLD)
-	for burner_x in [-2.0, 0.0, 2.0]:
-		_add_cylinder("爐台火圈", Vector3(burner_x, 1.71, -5.0), 0.34, 0.05, Color("36383c"))
-		_add_cylinder("爐火中心", Vector3(burner_x, 1.745, -5.0), 0.17, 0.035, Color("e27e46"))
-	_add_box("抽油煙機", Vector3(0, 2.65, -5.72), Vector3(2.2, 0.35, 0.8), Color("697d7a"), false)
+	for burner_x in [-4.7, -2.7, 2.7, 4.4]:
+		_add_cylinder("鑄鐵爐架", Vector3(burner_x, 1.71, -5.18), 0.34, 0.05, Color("36383c"))
+		_add_cylinder("爐心銅環", Vector3(burner_x, 1.745, -5.18), 0.17, 0.035, Color("e27e46"))
+	# 老店木櫃、掛鍋架與白磁磚，呼應參考照片的溫暖老派廚房。
+	_add_box("後牆白磁磚底色", Vector3(0, 2.35, -6.28), Vector3(12.6, 2.75, 0.08), Color("d8ceb8"), false)
+	for side in [-1.0, 1.0]:
+		var cabinet_x: float = side * 3.65
+		_add_box("老檜木吊櫃", Vector3(cabinet_x, 3.58, -6.02), Vector3(4.65, 1.0, 0.55), Color("69432b"), false)
+		_add_box("吊櫃門板", Vector3(cabinet_x, 3.60, -5.72), Vector3(4.43, 0.82, 0.035), Color("8c5b39"), false)
+		_add_box("吊櫃黃銅拉手", Vector3(cabinet_x, 3.56, -5.68), Vector3(0.18, 0.055, 0.045), Color("d3a456"), false)
+	_add_box("復古掛鍋木架", Vector3(0, 3.42, -5.96), Vector3(3.0, 0.12, 0.18), Color("69432b"), false)
+	for hook_x in [-1.15, -0.58, 0.0, 0.58, 1.15]:
+		_add_box("鍋具掛鉤", Vector3(hook_x, 3.17, -5.96), Vector3(0.045, 0.42, 0.045), Color("c3b9a4"), false)
+	for pot_x in [-1.15, -0.58, 0.0, 0.58, 1.15]:
+		_add_cylinder("吊掛銅鍋", Vector3(pot_x, 2.92, -5.96), 0.19, 0.12, Color("9a7960"))
+	_add_box("抽油煙機", Vector3(0, 2.58, -5.67), Vector3(2.7, 0.34, 0.8), Color("697d7a"), false)
+	_add_box("廚房入口木招牌", Vector3(0, 2.65, -2.1), Vector3(2.5, 0.42, 0.08), Color("68432d"), false)
 	food_visual_root = Node3D.new()
 	food_visual_root.name = "本次料理食材模型"
 	food_visual_root.position = Vector3(-1.7, 1.78, -3.5)
@@ -267,7 +288,7 @@ func _build_world() -> void:
 	_register("閱讀營養筆記", Vector3(-6.4, 1.3, -2.25), 1.5, "note")
 	_register("查看六大類圖表", Vector3(4.0, 2.5, -5.7), 2.0, "chart")
 	_register("查看冰箱食材", Vector3(7.0, 0.9, -4.6), 2.0, "fridge")
-	_register("前往料理吧檯", Vector3(0.0, 1.7, -3.8), 1.9, "counter")
+	_register("穿過中央入口前往料理區", Vector3(0.0, 1.7, -2.8), 2.0, "counter")
 	interactables.append({"name":"送餐給阿凱", "pos":CUSTOMERS[0].pos + Vector3(0, 0.8, 0.65), "range":1.9, "kind":"serve", "customer_index":0})
 	for i in range(1, CUSTOMERS.size()):
 		var customer: Dictionary = CUSTOMERS[i]
@@ -374,7 +395,7 @@ func _build_ui() -> void:
 
 
 func _build_journal(root: Control) -> PanelContainer:
-	var p := _panel(root, Rect2(0, 0, 680, 470), Color(0.06, 0.09, 0.1, 0.97))
+	var p := _panel(root, Rect2(0, 0, 760, 650), Color(0.06, 0.09, 0.1, 0.98))
 	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
@@ -383,7 +404,7 @@ func _build_journal(root: Control) -> PanelContainer:
 	var body := _label("", 17, INK)
 	body.name = "JournalBody"
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size.y = 320
+	body.custom_minimum_size.y = 500
 	box.add_child(body)
 	var close := _button("收起日誌（J）", func(): journal_panel.hide())
 	box.add_child(close)
@@ -397,22 +418,29 @@ func _build_cook_panel(root: Control) -> PanelContainer:
 	outer.add_theme_constant_override("separation", 8)
 	p.add_child(outer)
 	outer.add_child(_label("🍳 第二關｜深夜料理委託", 25, GOLD))
-	outer.add_child(_label("客人運動後想補充修補身體所需的蛋白質，也需要適量主食與蔬菜。調整食材和份量，觀察即時營養分析。", 15, INK))
+	var order_goal := _label("", 17, Color("fff0d4"))
+	order_goal.name = "OrderTargetLabel"
+	order_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	order_goal.custom_minimum_size.y = 72
+	outer.add_child(order_goal)
 	var split := HBoxContainer.new()
 	split.add_theme_constant_override("separation", 16)
 	outer.add_child(split)
 	var list := VBoxContainer.new()
 	list.custom_minimum_size.x = 360
 	split.add_child(list)
-	list.add_child(_label("食材庫｜每 100 g 營養資料", 18, TEAL))
+	list.add_child(_label("冷藏櫃｜照任務單取料（P蛋白／F脂質／C醣類；每 100 g）", 15, TEAL))
 	for i in range(FOOD.size()):
 		var row := HBoxContainer.new()
 		var info: Dictionary = FOOD[i]
 		var stock := int(ingredient_stock.get(info.name, 0))
-		var add := _button("＋ %s　P %.1f／F %.1f／C %.1f　庫存 %d g" % [info.name, info.p, info.f, info.c, stock], func(): _add_food(i))
+		var target_amount := int(_current_order_target().get(info.name, 0))
+		var selected_amount := int(recipe.get(info.name, 0))
+		var in_order := target_amount > 0
+		var add := _button("＋ %s　目標 %d g｜已取 %d g\nP %.1f／F %.1f／C %.1f　庫存 %d g" % [info.name, target_amount, selected_amount, info.p, info.f, info.c, stock] if in_order else "%s　不在本單任務內" % info.name, func(): _add_food(i))
 		add.name = "FoodButton%d" % i
-		add.custom_minimum_size = Vector2(350, 45)
-		add.disabled = stock < 50
+		add.custom_minimum_size = Vector2(350, 54)
+		add.disabled = stock < 50 or not in_order or selected_amount >= target_amount
 		row.add_child(add)
 		list.add_child(row)
 	var right := VBoxContainer.new()
@@ -431,7 +459,9 @@ func _build_cook_panel(root: Control) -> PanelContainer:
 	right.add_child(action_row)
 	action_row.add_child(_button("Space｜開始料理", _cook_meal))
 	action_row.add_child(_button("完成並返回（Esc）", _exit_cook))
-	outer.add_child(_label("教學公式：熱量（大卡）＝蛋白質 × 4 ＋ 脂質 × 9 ＋ 醣類 × 4。食材值按份量換算。", 14, Color("c2c7c5")))
+	var science := _label("學科補給：醣類與蛋白質每克約 4 大卡；脂質每克約 9 大卡。水、維生素、礦物質不直接供能，但對身體運作很重要。", 14, Color("c2c7c5"))
+	science.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	outer.add_child(science)
 	return p
 
 
@@ -515,6 +545,14 @@ func _buy_ingredient(index: int) -> void:
 func _add_food(index: int) -> void:
 	var food: Dictionary = FOOD[index]
 	var key: String = food.name
+	var target_amount := int(_current_order_target().get(key, 0))
+	var selected_amount := int(recipe.get(key, 0))
+	if target_amount == 0:
+		_show_toast("這項食材不在客人的任務單上；請只挑有標示目標克數的食材。")
+		return
+	if selected_amount >= target_amount:
+		_show_toast("%s 已達任務份量 %d g；請看左側清單補齊其他指定食材。" % [key, target_amount])
+		return
 	if int(ingredient_stock.get(key, 0)) < 50:
 		_show_toast("%s 庫存不足！到收銀台進貨，或改用其他食材。" % key)
 		return
@@ -522,7 +560,7 @@ func _add_food(index: int) -> void:
 	ingredient_stock[key] = int(ingredient_stock.get(key, 0)) - 50
 	cooked = false
 	_update_recipe_ui()
-	_show_toast("加入 %s 50 g；數值已即時更新" % key)
+	_show_toast("取用 %s 50 g：%d / %d g；查看餐盤分析的熱量變化。" % [key, int(recipe[key]), target_amount])
 
 
 func _remove_food(food_name: String) -> void:
@@ -538,6 +576,15 @@ func _remove_food(food_name: String) -> void:
 
 func _update_recipe_ui() -> void:
 	var list := cook_panel.find_child("RecipeList", true, false) as VBoxContainer
+	var target: Dictionary = _current_order_target()
+	var goal_label := cook_panel.find_child("OrderTargetLabel", true, false) as Label
+	var order_customer: Dictionary = {}
+	if served_customers < CUSTOMERS.size():
+		order_customer = CUSTOMERS[served_customers]
+	var target_lines: Array[String] = []
+	for food_name in target:
+		target_lines.append("%s %d g" % [food_name, int(target[food_name])])
+	goal_label.text = "%s 的明確備餐單：%s\n按下左側「＋」取用，每次 50 g；照克數逐項補齊，非任務食材不能加入。" % [str(order_customer.get("name", "客人")), "　＋　".join(target_lines)]
 	for child in list.get_children():
 		list.remove_child(child)
 		child.queue_free()
@@ -562,14 +609,16 @@ func _update_recipe_ui() -> void:
 		c += entry.c * scale; p += entry.p * scale; f += entry.f * scale
 	var kcal := int(round(c * 4.0 + p * 4.0 + f * 9.0))
 	var macro_label := cook_panel.find_child("MacroLabel", true, false) as Label
-	macro_label.text = "餐盤營養分析\n蛋白質  %.1f g      脂質  %.1f g      醣類  %.1f g\n估算熱量  %d 大卡　（P×4 + F×9 + C×4）" % [p, f, c, kcal]
+	macro_label.text = "餐盤營養分析\n蛋白質(P) %.1f g　脂質(F) %.1f g　醣類(C) %.1f g\n估算熱量 %d 大卡　＝ P×4 ＋ F×9 ＋ C×4" % [p, f, c, kcal]
 	for i in range(FOOD.size()):
 		var food_button := cook_panel.find_child("FoodButton%d" % i, true, false) as Button
 		if food_button:
 			var info: Dictionary = FOOD[i]
 			var stock := int(ingredient_stock.get(info.name, 0))
-			food_button.text = "＋ %s　P %.1f／F %.1f／C %.1f　庫存 %d g" % [info.name, info.p, info.f, info.c, stock]
-			food_button.disabled = stock < 50
+			var amount := int(recipe.get(info.name, 0))
+			var required := int(target.get(info.name, 0))
+			food_button.text = "＋ %s　目標 %d g｜已取 %d g\nP %.1f／F %.1f／C %.1f　庫存 %d g" % [info.name, required, amount, info.p, info.f, info.c, stock] if required > 0 else "%s　不在本單任務內" % info.name
+			food_button.disabled = stock < 50 or required == 0 or amount >= required
 	_save_progress()
 
 
@@ -577,6 +626,22 @@ func _food_by_name(name: String) -> Dictionary:
 	for entry in FOOD:
 		if entry.name == name: return entry
 	return {"c":0.0,"p":0.0,"f":0.0,"group":""}
+
+
+func _current_order_target() -> Dictionary:
+	if served_customers >= CUSTOMERS.size():
+		return {}
+	return CUSTOMERS[served_customers].target
+
+
+func _recipe_matches_order() -> bool:
+	var target := _current_order_target()
+	if target.is_empty() or recipe.size() != target.size():
+		return false
+	for food_name in target:
+		if int(recipe.get(food_name, 0)) != int(target[food_name]):
+			return false
+	return true
 
 
 func _build_food_cluster(parent: Node3D, food_name: String, info: Dictionary, origin: Vector3, amount_units: float) -> void:
@@ -687,7 +752,10 @@ func _build_food_cluster(parent: Node3D, food_name: String, info: Dictionary, or
 
 func _cook_meal() -> void:
 	if recipe.is_empty():
-		_show_toast("先從冰箱選擇食材，再開始料理。")
+		_show_toast("先照左側任務單從冷藏櫃取出指定食材。")
+		return
+	if not _recipe_matches_order():
+		_show_toast("任務單尚未配齊！核對每項指定食材的目標克數，再開始料理。")
 		return
 	cooked = true
 	_play_sfx("pan_sizzle")
@@ -700,6 +768,9 @@ func _finish_cook() -> void:
 
 
 func _enter_cook() -> void:
+	if served:
+		_show_toast("今晚訂單已全部完成！按 J 回顧學習重點與營業成果。")
+		return
 	if not talked or not nutrient_found:
 		_show_toast("先和客人交談並讀取營養筆記，確認需求再料理。")
 		return
@@ -749,15 +820,15 @@ func _interact() -> void:
 			_talk_to_customer(int(active_interaction.get("customer_index", 0)))
 		"note":
 			nutrient_found = true
-			_add_clue("營養筆記：蛋白質參與身體組織的生長與修補；醣類是重要能量來源；脂質也能提供能量。")
-			_show_toast("筆記線索：蛋白質參與身體組織的生長與修補。已記入日誌。")
+			_add_clue("營養筆記：醣類、蛋白質每克約 4 大卡，脂質每克約 9 大卡。蛋白質參與生長與修補；脂質也構成細胞膜並協助吸收脂溶性維生素。")
+			_show_toast("營養筆記：記住醣 4、蛋白質 4、脂質 9 大卡／克；完整重點可按 J 查閱。")
 			if talked and level == 1: _complete_level_one()
 		"chart":
-			_add_clue("餐盤小抄：均衡搭配六大類食物，主食、豆魚蛋肉、蔬菜都要留意份量。")
-			_show_toast("圖表線索已記入日誌：餐點要有主食、豆魚蛋肉與蔬菜。")
+			_add_clue("六大類食物：全穀雜糧（飯、地瓜）、豆魚蛋肉（豆腐、蛋、魚、肉）、乳品（奶）、蔬菜（花椰菜）、水果（蘋果、橘子）、油脂與堅果種子（植物油、堅果）。不同類別營養不同，應多樣化搭配。")
+			_show_toast("六大類圖表線索已記入日誌；按 J 查看分類例子與營養重點。")
 		"fridge":
 			if level == 1:
-				_show_toast("冰箱有白飯、雞胸、雞蛋、豆腐、花椰菜和地瓜。完成需求調查後再料理。")
+				_show_toast("冰箱備有主食、豆蛋肉類與蔬菜；完成需求調查後會出現逐項列克數的備餐單。")
 			else:
 				_enter_cook()
 		"counter":
@@ -819,6 +890,9 @@ func _serve_meal() -> void:
 	if not order_taken:
 		_show_toast("先和正在等候的客人交談，聽清楚餐點需求再送餐。")
 		return
+	if not _recipe_matches_order():
+		_show_toast("送餐前請照任務單核對食材與克數；少一項或份量不同都要回廚房調整。")
+		return
 	var c := 0.0; var p := 0.0; var f := 0.0
 	for name in recipe:
 		var d := _food_by_name(name); var scale := float(recipe[name]) / 100.0
@@ -834,13 +908,15 @@ func _serve_meal() -> void:
 		_save_progress()
 		return
 	var order_score := maxi(55, 100 - serve_errors * 7 - (8 if equipment_condition < 60 else 0))
+	var energy_kcal := int(round(c * 4.0 + p * 4.0 + f * 9.0))
 	order_scores.append(order_score)
 	served_customers += 1
 	score2 = int(round(float(_sum_order_scores()) / float(order_scores.size())))
 	restaurant_cash += int(customer.pay)
 	order_taken = false
 	_play_sfx("service_bell")
-	_show_toast("%s 開心收下餐點！這單得 %d 分，營業金 +$%d。蛋白質 %.1f g、脂質 %.1f g、醣類 %.1f g。" % [customer.name, order_score, customer.pay, p, f, c])
+	_add_clue("%s 餐盤練習：醣類 %.1f g、蛋白質 %.1f g、脂質 %.1f g；依 4／4／9 估算約 %d 大卡。" % [customer.name, c, p, f, energy_kcal])
+	_show_toast("%s 收下餐點！得 %d 分，營業金 +$%d；P %.1f g、F %.1f g、C %.1f g，估算 %d 大卡。" % [customer.name, order_score, customer.pay, p, f, c, energy_kcal])
 	if served_customers >= CUSTOMERS.size():
 		served = true
 		_show_toast("🌟 四位客人都吃飽了！本夜平均料理分 %d，按 J 查看學習成果。" % score2)
@@ -998,6 +1074,12 @@ func _update_journal() -> void:
 	for i in range(order_scores.size()): lines.append("• 訂單 %d：%d 分" % [i + 1, order_scores[i]])
 	lines.append("\n線索：")
 	for clue in clues: lines.append("• " + clue)
+	lines.append("\n學科補給站｜營養與熱量")
+	lines.append("• 醣類、蛋白質、脂質是供能的三大營養素；估算熱量＝醣類克數×4＋蛋白質克數×4＋脂質克數×9（大卡）。")
+	lines.append("• 蛋白質參與生長與組織修補；醣類是身體重要能量來源；脂質提供能量、參與細胞膜構成，並協助吸收脂溶性維生素。")
+	lines.append("• 水、維生素、礦物質不直接提供熱量，但仍是維持身體正常運作的重要營養素；蔬果也可提供膳食纖維。")
+	lines.append("• 六大類：全穀雜糧（飯、地瓜）、豆魚蛋肉（豆腐、蛋、魚、肉）、乳品（奶）、蔬菜（花椰菜）、水果、油脂與堅果種子。多樣搭配，留意份量。參考：衛福部國健署《每日飲食指南》。")
+	lines.append("• 本遊戲食材數據是每 100 g 的教學估值；品種、品牌、烹調與含水量會讓實際營養標示不同。")
 	if level >= 2 and not served:
 		lines.append("\n目前排隊訂單：")
 		for i in range(served_customers, CUSTOMERS.size()):
@@ -1037,13 +1119,13 @@ func _guide_text() -> String:
 	if level == 1 and not talked:
 		return "① 找到藍衣客人，走近後按 E 交談，了解他運動後的餐點需求。"
 	if level == 1 and not nutrient_found:
-		return "② 到客人桌旁找發光的營養筆記，走近後按 E 閱讀線索。"
+		return "② 到客人桌旁找發光的營養筆記，走近後按 E 閱讀線索；記住醣 4、蛋白質 4、脂質 9 大卡／克。"
 	if level == 1:
-		return "需求與營養線索都已取得，準備進入廚房接下料理委託。"
+		return "需求與營養線索都已取得；從前方吧台中央的寬通道走進廚房，再按 E 接單備餐。"
 	if level == 2 and not order_taken:
 		return "① 找金色標記下的客人按 E 接單；每位客人要的營養組合不同。"
 	if level == 2 and not cooked and recipe.is_empty():
-		return "② 到冰箱挑食材，每次 50 g；用收銀台營業金進貨或維修設備。"
+		return "② 走進吧台中央通道到冷藏櫃；照任務單取料，每次 50 g。金色標記會帶路。"
 	if level == 2 and not cooked:
 		return "③ 配好客人要求的食材後按 Space 料理；缺貨可到收銀台進貨。"
 	return "④ 把完成的餐點送給目前等候的客人；突發事件會亮起驚嘆號標記。"
@@ -1135,7 +1217,7 @@ func _update_waypoint(_delta: float) -> void:
 
 func _save_progress() -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("progress", "version", 2)
+	cfg.set_value("progress", "version", 3)
 	cfg.set_value("progress", "level", level)
 	cfg.set_value("progress", "score1", score1)
 	cfg.set_value("progress", "score2", score2)
@@ -1239,6 +1321,12 @@ func _load_progress() -> void:
 	order_scores.clear()
 	for value in cfg.get_value("progress", "order_scores", []):
 		order_scores.append(int(value))
+	if save_version < 3:
+		# Return partially selected legacy ingredients to inventory before switching to exact order cards.
+		for food_name in recipe:
+			ingredient_stock[food_name] = int(ingredient_stock.get(food_name, 0)) + int(recipe[food_name])
+		recipe.clear()
+		cooked = false
 
 
 func _panel(parent: Control, rect: Rect2, color: Color) -> PanelContainer:
@@ -1308,10 +1396,10 @@ func _add_sphere(label: String, pos: Vector3, radius: float, color: Color) -> vo
 
 func _add_kitchen_tiles() -> void:
 	var tile_colors := [Color("f2d798"), Color("e7c47b")]
-	for row in range(4):
-		for column in range(10):
-			var x := -4.1 + float(column) * 0.82
-			var z := -5.95 + float(row) * 0.82
+	for row in range(5):
+		for column in range(15):
+			var x := -5.74 + float(column) * 0.82
+			var z := -6.1 + float(row) * 0.82
 			var shade := (row + column) % 2
 			_add_box("廚房棋盤磚", Vector3(x, 0.025, z), Vector3(0.79, 0.045, 0.79), tile_colors[shade], false)
 
