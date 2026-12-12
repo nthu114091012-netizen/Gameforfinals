@@ -3,7 +3,7 @@ import {totals,checkMeal} from './nutrition.js?v=phase3';
 export function createCooking({scene,ingredients,customers,save,onServe,sound}){
  const panel=document.createElement('section');panel.id='mealPanel';panel.hidden=true;document.body.append(panel);
  const plateGroup=new T.Group();plateGroup.position.set(0,1.56,-2);scene.add(plateGroup);
- let plate={},task=0,started=Date.now(),feedback='';
+ let plate={},task=0,started=Date.now(),feedback='';const toast=document.createElement('div');toast.id='serveToast';toast.hidden=true;document.body.append(toast);function celebrate(){toast.textContent='✦ 完成送餐！營養與美味都到位 ✦';toast.hidden=false;toast.classList.remove('pop');void toast.offsetWidth;toast.classList.add('pop');setTimeout(()=>toast.hidden=true,1700)}
  const colors={brown_rice:0xab8060,sweet_potato:0xe58d52,chicken:0xecc69c,salmon:0xf68473,egg:0xffe8a7,tofu:0xf7e9cf,avocado:0x96b871,nuts:0xb5815b,broccoli:0x4d9b59,spinach:0x3c8c58};
  function model(){plateGroup.clear();Object.entries(plate).filter(([,g])=>g>0).forEach(([id,grams],i)=>{const amount=Math.min(4,Math.max(1,Math.ceil(grams/80)));for(let n=0;n<amount;n++){const mesh=new T.Mesh(new T.SphereGeometry(.12,12,8),new T.MeshStandardMaterial({color:colors[id]||0xffffff,roughness:.8}));const angle=(i*4+n)*2.399,rad=.13+.1*((i+n)%3);mesh.position.set(Math.cos(angle)*rad,.07,Math.sin(angle)*rad);mesh.scale.set(1.2,.6,1);mesh.castShadow=true;plateGroup.add(mesh)}})}
  const node=(tag,text,parent)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;parent.append(e);return e};
@@ -20,5 +20,6 @@ export function createCooking({scene,ingredients,customers,save,onServe,sound}){
  function restore(state){plate=state.plate||{};task=state.task||0;model()}
  return {open,close,restore,get plate(){return plate},get task(){return task},get active(){return !panel.hidden}};
 }
+
 
 
