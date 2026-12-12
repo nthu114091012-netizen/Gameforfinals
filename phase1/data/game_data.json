@@ -156,16 +156,20 @@
             650
           ],
           "protein": [
-            25,
+            30,
             55
           ],
           "fat": [
-            5,
-            25
+            0,
+            15
           ],
           "carbohydrate": [
-            40,
+            35,
             90
+          ],
+          "vegetables": [
+            50,
+            500
           ]
         },
         "exampleGrams": {
@@ -179,26 +183,31 @@
         "name": "外食上班族・小晴",
         "ranges": {
           "energy": [
-            350,
-            550
+            380,
+            580
           ],
           "protein": [
-            18,
+            22,
             40
           ],
           "fat": [
-            8,
+            12,
             25
           ],
           "carbohydrate": [
-            40,
-            80
+            20,
+            45
+          ],
+          "vegetables": [
+            100,
+            500
           ]
         },
         "exampleGrams": {
-          "sweet_potato": 200,
-          "tofu": 200,
-          "spinach": 100
+          "brown_rice": 120,
+          "tofu": 230,
+          "spinach": 150,
+          "avocado": 40
         }
       }
     ]

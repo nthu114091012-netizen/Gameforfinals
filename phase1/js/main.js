@@ -1,27 +1,30 @@
 import * as T from 'three';
-import {createWorld} from './scene.js?v=phase2';
-import {createPlayer} from './player.js?v=phase2';
-import {createCamera} from './camera.js?v=phase2';
-import {createInteraction} from './interact.js?v=phase2';
-import {createLevel1} from './level1.js?v=phase2';
+import {createWorld} from './scene.js';
+import {createPlayer} from './player.js';
+import {createCamera} from './camera.js';
+import {createInteraction} from './interact.js';
+import {createLevel1} from './level1.js';
+import {createCooking} from './cooking.js';
+import {createFlow} from './game_flow.js';
 const el=id=>document.getElementById(id);
 try{
  const [ingredients,data]=await Promise.all(['./data/ingredients.json','./data/game_data.json'].map(async path=>{const r=await fetch(path);if(!r.ok)throw new Error('資料載入失敗 '+path);return r.json()}));
  const renderer=new T.WebGLRenderer({canvas:el('game'),antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;
  const world=createWorld(),player=createPlayer(world.scene,world.colliders),view=createCamera(),interaction=createInteraction(world.objects),clock=new T.Clock();
  function showInfo(title,text){el('title').textContent=title;el('text').textContent=text;el('dialog').showModal()}
- const level=createLevel1(data,ingredients,showInfo);
- function leave(){view.leave();el('cook').hidden=true;el('mode').textContent='食堂探索'}
- function act(){if(view.cooking||el('dialog').open||level.isOpen)return;const item=interaction.nearest;if(!item)return;
+ let level,cooking;const flow=createFlow(data,{onExplore(){if(flow.state.phase==='cook'&&!level.complete){level.restore({talked:true,found:data.level1.objects.filter(o=>o.kind==='clue').slice(0,3).map(o=>o.id),complete:true})}},onFinish(){leave()}});
+ level=createLevel1(data,ingredients,showInfo,{restore:flow.state.level1,onChange(s){flow.state.level1=s;flow.save()},onComplete(){flow.finishLevel1()}});
+ cooking=createCooking({scene:world.scene,ingredients,customers:data.level2.customers,save(){flow.state.plate=cooking.plate;flow.state.task=cooking.task;flow.save()},onServe(task,points){if(task<0){leave();flow.finishCooking()}else flow.served(points)},sound:flow.sound});cooking.restore(flow.state);if(flow.state.position)player.avatar.position.set(flow.state.position.x,0,flow.state.position.z);
+ function leave(){view.leave();cooking.close();el('cook').hidden=true;el('mode').textContent='食堂探索'}
+ function act(){if(flow.state.phase!=='explore'&&flow.state.phase!=='cook')return;if(view.cooking||el('dialog').open||level.isOpen)return;const item=interaction.nearest;if(!item)return;
  if(level.handle(item))return;
- if(item.kind==='cook'){view.enter();el('cook').hidden=false;el('mode').textContent='料理操作 · 俯視';return}
- el('title').textContent=item.name;el('text').textContent=item.text;el('dialog').showModal()}
+ if(item.kind==='cook'){view.enter();el('cook').hidden=false;el('mode').textContent='料理操作 · 俯視';cooking.open();return}
+ showInfo(item.name,item.text)}
  addEventListener('keydown',e=>{if(e.repeat)return;if(e.key.toLowerCase()==='e')act();if(e.key==='Escape'&&!level.isOpen&&!el('dialog').open)leave();if(view.cooking&&['+','='].includes(e.key))view.scale(.1);if(view.cooking&&e.key==='-')view.scale(-.1)});
  el('touchE').onclick=act;el('back').onclick=leave;el('plus').onclick=()=>view.scale(.1);el('minus').onclick=()=>view.scale(-.1);el('close').onclick=()=>el('dialog').close();
  el('game').addEventListener('wheel',e=>{if(view.cooking){e.preventDefault();view.scale(-Math.sign(e.deltaY)*.08)}},{passive:false});
  addEventListener('resize',()=>renderer.setSize(innerWidth,innerHeight));
- renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),enabled=!view.cooking&&!el('dialog').open&&!level.isOpen;player.update(dt,enabled);view.update(dt,player.avatar.position,(el('dialog').open||level.isOpen)?new T.Vector2():player.input());const item=interaction.update(player.avatar.position,enabled);el('prompt').textContent=view.cooking?'料理工作區 · Esc 返回':item?item.name+' · 按 E 互動':'走近冰箱、書架、常客或料理吧台';renderer.render(world.scene,view.camera)});
+ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),enabled=!view.cooking&&!el('dialog').open&&!level.isOpen&&['explore','cook'].includes(flow.state.phase);player.update(dt,enabled);if(enabled&&player.input().lengthSq()){flow.state.position={x:player.avatar.position.x,z:player.avatar.position.z};flow.save()}view.update(dt,player.avatar.position,(el('dialog').open||level.isOpen)?new T.Vector2():player.input());const item=interaction.update(player.avatar.position,enabled);el('prompt').textContent=view.cooking?'料理工作區 · Esc 返回':item?item.name+' · 按 E 互動':'走近冰箱、書架、常客或料理吧台';renderer.render(world.scene,view.camera)});
+ flow.show();
 }catch(err){el('prompt').textContent='無法啟動 3D 畫面，請確認瀏覽器支援 WebGL 並重新整理。';console.error(err)}
-
-
 
