@@ -1,9 +1,9 @@
 import * as T from 'three';
-import {createWorld} from './scene.js';
-import {createPlayer} from './player.js';
-import {createCamera} from './camera.js';
-import {createInteraction} from './interact.js';
-import {createLevel1} from './level1.js';
+import {createWorld} from './scene.js?v=phase2';
+import {createPlayer} from './player.js?v=phase2';
+import {createCamera} from './camera.js?v=phase2';
+import {createInteraction} from './interact.js?v=phase2';
+import {createLevel1} from './level1.js?v=phase2';
 const el=id=>document.getElementById(id);
 try{
  const [ingredients,data]=await Promise.all(['./data/ingredients.json','./data/game_data.json'].map(async path=>{const r=await fetch(path);if(!r.ok)throw new Error('資料載入失敗 '+path);return r.json()}));
@@ -22,5 +22,6 @@ try{
  addEventListener('resize',()=>renderer.setSize(innerWidth,innerHeight));
  renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),enabled=!view.cooking&&!el('dialog').open&&!level.isOpen;player.update(dt,enabled);view.update(dt,player.avatar.position,(el('dialog').open||level.isOpen)?new T.Vector2():player.input());const item=interaction.update(player.avatar.position,enabled);el('prompt').textContent=view.cooking?'料理工作區 · Esc 返回':item?item.name+' · 按 E 互動':'走近冰箱、書架、常客或料理吧台';renderer.render(world.scene,view.camera)});
 }catch(err){el('prompt').textContent='無法啟動 3D 畫面，請確認瀏覽器支援 WebGL 並重新整理。';console.error(err)}
+
 
 
