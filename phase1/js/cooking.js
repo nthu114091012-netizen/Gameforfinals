@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {totals,checkMeal} from './nutrition.js';
+import {totals,checkMeal} from './nutrition.js?v=phase3';
 export function createCooking({scene,ingredients,customers,save,onServe,sound}){
  const panel=document.createElement('section');panel.id='mealPanel';panel.hidden=true;document.body.append(panel);
  const plateGroup=new T.Group();plateGroup.position.set(0,1.56,-2);scene.add(plateGroup);
@@ -20,4 +20,5 @@ export function createCooking({scene,ingredients,customers,save,onServe,sound}){
  function restore(state){plate=state.plate||{};task=state.task||0;model()}
  return {open,close,restore,get plate(){return plate},get task(){return task},get active(){return !panel.hidden}};
 }
+
 
