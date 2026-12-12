@@ -4,7 +4,7 @@
 
 ## Play
 
-Online: https://nthu114091012-netizen.github.io/Gameforfinals/?v=nightfood1
+Online: https://nthu114091012-netizen.github.io/Gameforfinals/?v=nightfood2
 
 The repository root page forwards to the complete exported `Godot/dist/` Web build. If GitHub Pages is not enabled yet, open the repository's **Settings → Pages**, select **Deploy from a branch**, choose `main` and `/(root)`, then save. GitHub will publish the game at the link above after deployment finishes.
 
