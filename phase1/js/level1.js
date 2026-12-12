@@ -14,7 +14,7 @@ export function createLevel1(data, ingredients, showInfo, hooks={}){
  config.options.forEach(o=>{const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=chosen.has(o.id);input.onchange=()=>{if(input.checked)chosen.add(o.id);else chosen.delete(o.id);persist()};label.append(input,document.createTextNode(o.label));field.append(label)});
  const confirm=document.createElement('button');confirm.textContent=complete?'已完成需求判斷':'確認配置';confirm.onclick=()=>{
  const ok=chosen.size===config.customer.needs.length&&config.customer.needs.every(x=>chosen.has(x));
- if(!ok){attempts++;feedback.textContent=config.hint+'（可調整後再試）';return}
+ if(!ok){attempts++;hooks.onWrong?.();feedback.textContent=config.hint+'（可調整後再試）';return}
  complete=true;field.disabled=true;confirm.textContent='第一關已完成';feedback.textContent='……嗯，想得很周到。料理吧台已解鎖，去準備這份晚餐吧。';refresh();sound();persist();hooks.onComplete?.()
  };field.append(confirm);journal.append(field);const feedback=document.createElement('p');feedback.setAttribute('role','status');feedback.textContent=complete?'料理吧台已解鎖。':!talked||found.size<config.requiredClues?'先與客人交談，並蒐集至少三條線索。':'';journal.append(feedback);
  const close=document.createElement('button');close.textContent='收起日誌 · J / Esc';close.onclick=()=>journal.close();journal.append(close)
