@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>食堂拉門場景測試</title>
+<style>body{margin:0;background:#231942;color:#faf8ff;font:16px sans-serif}canvas{display:block;width:100vw;height:100vh}nav{position:fixed;z-index:2;top:12px;left:12px;background:#3b1e6dcc;padding:10px;border-radius:12px}button{padding:10px;margin:2px;border:0;border-radius:8px;background:#ffd166;color:#231942;font-weight:700}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<nav><strong>拉門與巷弄測試</strong><br><button id="exit">客人離店</button><button id="enter">客人進店</button><span id="status" role="status">準備中</span></nav><canvas id="view"></canvas>
+<script type="module">
+ import * as T from 'three';import {createWorld} from '../js/scene.js?v=phase7';import {createCamera} from '../js/camera.js?v=phase7b';import {createCustomerDirector} from '../js/customers.js?v=phase7';
+ const world=createWorld(),view=createCamera(),director=createCustomerDirector(world.scene,world.objects.find(o=>o.name==='晚歸的常客'),world.door),renderer=new T.WebGLRenderer({canvas:document.getElementById('view'),antialias:true});renderer.setSize(innerWidth,innerHeight);view.focusDoor(true);director.place('runner');const clock=new T.Clock(),status=document.getElementById('status');
+ document.getElementById('exit').onclick=async()=>{status.textContent='離店中';await director.animate('exit');status.textContent='已離店'};document.getElementById('enter').onclick=async()=>{status.textContent='進店中';await director.animate('enter','engineer');status.textContent='已進店'};
+ addEventListener('resize',()=>renderer.setSize(innerWidth,innerHeight));renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);world.door.update(dt);director.update(dt);view.update(dt,new T.Vector3(0,0,2),new T.Vector2());renderer.render(world.scene,view.camera)});status.textContent='可開始測試';
+</script></html>
