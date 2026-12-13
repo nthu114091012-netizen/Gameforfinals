@@ -4,6 +4,10 @@
     {
       "title": "國健署每日飲食指南",
       "url": "https://www.hpa.gov.tw/Pages/EBook.aspx?fromsection=inarticle&nodeid=1208&sectioninfo=5096352"
+    },
+    {
+      "title": "ISSN Nutrient Timing Position Stand (2017)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5596471/"
     }
   ],
   "preTest": [
@@ -80,7 +84,7 @@
     "requiredClues": 3,
     "customer": {
       "name": "備賽學生・小宇",
-      "story": "老闆，我剛跑完長距離訓練，肚子很餓，也想給肌肉修補的材料。今晚想搭配一份主食和一份豆魚蛋肉類，再吃點蔬菜。",
+      "story": "老闆，我剛結束高強度練球，想在運動後約 30 分鐘內開始補充。教練說餐點可用醣類：蛋白質約 2:1～3:1 作為搭配練習；這不是每個人都得遵守的固定比例。我不能只吃雞胸肉，還要有主食幫助回補肝醣，讓蛋白質更能用於組織修補。今晚請給我一份主食、一份豆魚蛋肉類和蔬菜。",
       "needs": [
         "carbohydrate",
         "protein"
@@ -173,13 +177,19 @@
           ]
         },
         "exampleGrams": {
-          "brown_rice": 200,
+          "brown_rice": 250,
           "chicken": 100,
           "broccoli": 100
         },
         "type": "runner",
         "theme": "巨量營養素與運動修復",
-        "story": "練球後需要足夠能量與修補肌肉的蛋白質。"
+        "story": "高強度練球後，主食補充醣類以回補肝醣，蛋白質提供組織修補原料。約 30 分鐘內開始補充可作為練習情境，並非嚴格截止時間。",
+        "scaffold": {
+          "level": "high",
+          "direction": "主食補能量、蛋白質修補組織，再搭配蔬菜。",
+          "firstHint": "先檢查餐盤是否同時有主食、豆魚蛋肉和蔬菜。",
+          "lifeTip": "體育課或練球後，在超商可選地瓜或御飯糰，搭配茶葉蛋或無糖豆漿。"
+        }
       },
       {
         "id": "engineer",
@@ -215,6 +225,12 @@
         "type": "engineer",
         "theme": "膳食纖維、護眼維生素 A 與優質脂質",
         "story": "熬夜寫程式讓眼睛疲勞，想多吃蔬菜與好油脂。",
+        "scaffold": {
+          "level": "medium",
+          "direction": "高纖蔬菜、適量好油脂與蛋白質，並控制澱粉份量。",
+          "firstHint": "想想蔬菜、好油脂、蛋白質和主食是否都有照顧到。",
+          "lifeTip": "外食時可用一份青菜、豆腐或魚，再搭配適量全穀主食。"
+        },
         "requirements": {
           "healthyFatSource": 40
         }
@@ -225,6 +241,12 @@
         "name": "小涵",
         "theme": "鐵質、維生素 C 協同吸收與穩定供能",
         "story": "備考需要持續供能，也希望從食材攝取鐵質；搭配維生素 C 蔬果。",
+        "scaffold": {
+          "level": "low",
+          "direction": "依照營養標示自行搭配含鐵來源、維生素 C 蔬果與主食。",
+          "firstHint": "回想書架中鐵質、維生素 C 與穩定供能的搭配原則，看看餐盤少了哪一類。",
+          "lifeTip": "準備考試的餐點可用主食搭配豆魚蛋肉、深綠色蔬菜及一份水果。"
+        },
         "ranges": {
           "energy": [
             420,

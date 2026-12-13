@@ -7,6 +7,8 @@
     {
       "id": "brown_rice",
       "name": "糙米飯",
+      "life_unit_g": 150,
+      "life_unit_name": "碗標準飯",
       "protein": 2.6,
       "fat": 0.9,
       "carbohydrate": 25.6
@@ -14,6 +16,8 @@
     {
       "id": "sweet_potato",
       "name": "烤地瓜",
+      "life_unit_g": 150,
+      "life_unit_name": "條中型地瓜",
       "protein": 1.6,
       "fat": 0.2,
       "carbohydrate": 27
@@ -21,6 +25,8 @@
     {
       "id": "chicken",
       "name": "雞胸肉",
+      "life_unit_g": 100,
+      "life_unit_name": "塊超商即食雞胸",
       "protein": 31,
       "fat": 3.6,
       "carbohydrate": 0
@@ -28,6 +34,8 @@
     {
       "id": "salmon",
       "name": "鮭魚",
+      "life_unit_g": 100,
+      "life_unit_name": "片手掌大小鮭魚",
       "protein": 22,
       "fat": 12,
       "carbohydrate": 0
@@ -35,6 +43,8 @@
     {
       "id": "egg",
       "name": "溫泉蛋",
+      "life_unit_g": 50,
+      "life_unit_name": "顆蛋",
       "protein": 12.6,
       "fat": 10.6,
       "carbohydrate": 1.1
@@ -42,6 +52,8 @@
     {
       "id": "tofu",
       "name": "豆腐",
+      "life_unit_g": 100,
+      "life_unit_name": "小盒豆腐",
       "protein": 8,
       "fat": 4.8,
       "carbohydrate": 1.9
@@ -49,6 +61,8 @@
     {
       "id": "avocado",
       "name": "酪梨",
+      "life_unit_g": 70,
+      "life_unit_name": "份酪梨（半顆）",
       "protein": 2,
       "fat": 14.7,
       "carbohydrate": 8.5
@@ -56,6 +70,8 @@
     {
       "id": "nuts",
       "name": "堅果",
+      "life_unit_g": 10,
+      "life_unit_name": "小把堅果",
       "protein": 20,
       "fat": 54,
       "carbohydrate": 21
@@ -63,6 +79,8 @@
     {
       "id": "broccoli",
       "name": "花椰菜",
+      "life_unit_g": 100,
+      "life_unit_name": "碟燙青菜",
       "protein": 2.8,
       "fat": 0.4,
       "carbohydrate": 6.6
@@ -70,6 +88,8 @@
     {
       "id": "spinach",
       "name": "菠菜",
+      "life_unit_g": 100,
+      "life_unit_name": "碟燙青菜",
       "protein": 2.9,
       "fat": 0.4,
       "carbohydrate": 3.6
@@ -77,6 +97,8 @@
     {
       "id": "lean_beef",
       "name": "瘦牛肉",
+      "life_unit_g": 100,
+      "life_unit_name": "片手掌大小瘦牛肉",
       "protein": 26,
       "fat": 8,
       "carbohydrate": 0
@@ -84,6 +106,8 @@
     {
       "id": "guava",
       "name": "芭樂",
+      "life_unit_g": 150,
+      "life_unit_name": "顆中型芭樂",
       "protein": 2.6,
       "fat": 1,
       "carbohydrate": 14.3

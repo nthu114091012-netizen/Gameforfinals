@@ -36,12 +36,14 @@ export function createWorld(){
  const guest=box('常客',6.8,1,4,.55,1,.5,'#b56cff');const head=new T.Mesh(new T.SphereGeometry(.3,20,16),new T.MeshStandardMaterial({color:'#ffdac2'}));head.position.set(6.8,1.7,4);root.add(head);guest.visible=false;head.visible=false;interact(guest,'晚歸的常客',[7.5,0,4],'……老闆，今天也辛苦了。');
  scene.add(new T.HemisphereLight('#e0cbff','#51405e',2));const sun=new T.DirectionalLight('#ffe3c0',2.5);sun.position.set(3,10,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});scene.add(sun);
  for(let x of [-3,0,3]){const lamp=new T.Mesh(new T.SphereGeometry(.35,20,16),new T.MeshStandardMaterial({color:'#ffd166',emissive:'#ffd166',emissiveIntensity:.7}));lamp.scale.y=1.35;lamp.position.set(x,3.6,-2);root.add(lamp);box('燈繩',x,4.25,-2,.03,.7,.03,'#3b1e6d');const light=new T.PointLight('#ffd166',14,7,2);light.position.set(x,3.1,-2);scene.add(light)}
+ const arrowShape=new T.Shape();arrowShape.moveTo(0,.46);arrowShape.lineTo(-.3,-.12);arrowShape.lineTo(-.12,-.12);arrowShape.lineTo(-.12,-.42);arrowShape.lineTo(.12,-.42);arrowShape.lineTo(.12,-.12);arrowShape.lineTo(.3,-.12);arrowShape.closePath();const arrow=new T.Mesh(new T.ShapeGeometry(arrowShape),new T.MeshBasicMaterial({color:'#ffd166',transparent:true,opacity:.58,side:T.DoubleSide,depthWrite:false}));arrow.rotation.x=-Math.PI/2;arrow.visible=false;scene.add(arrow);const warmGuide=new T.Color('#ffd166');
+ const guide={update(pos,target,enabled=true){arrow.visible=false;if(!enabled||!target)return;const dx=target.point.x-pos.x,dz=target.point.z-pos.z,distance=Math.hypot(dx,dz);if(distance<=2.2)return;target.mesh.traverse(m=>{if(m.material?.emissive){m.material.emissive.copy(warmGuide);m.material.emissiveIntensity=Math.max(m.material.emissiveIntensity,.18)}});arrow.visible=true;arrow.position.set(pos.x+dx/distance*.8,.035,pos.z+dz/distance*.8);arrow.rotation.y=Math.atan2(-dx,-dz)}};
  // Manifest avoids a missing-model 404 on a new Pages deployment.
  async function loadModel(){try{const response=await fetch('./assets/models/diner_room.glb',{method:'HEAD'});if(!response.ok)return;
  const gltf=await new GLTFLoader().loadAsync('./assets/models/diner_room.glb');scene.add(gltf.scene);
  // Registered fallback furniture stays as the interaction/collision contract.
  const b=new T.Box3().setFromObject(gltf.scene);if(!b.isEmpty()){const s=b.getSize(new T.Vector3()),scale=16/Math.max(s.x,s.z,1);gltf.scene.scale.setScalar(scale);const c=b.getCenter(new T.Vector3());gltf.scene.position.set(-c.x*scale,-b.min.y*scale,-c.z*scale);gltf.scene.visible=true}
  }catch{console.info('模型未能載入，已使用完整幾何食堂。')}}
- loadModel();return {scene,colliders,objects,root,door};
+ loadModel();return {scene,colliders,objects,root,door,guide};
 }
 
