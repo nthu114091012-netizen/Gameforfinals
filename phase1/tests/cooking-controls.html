@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>料理控制測試</title>
+<link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../phase3.css?v=phase7">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<main style="padding:20px;max-width:480px;background:#faf8ff;color:#231942"><h1>料理控制測試</h1><p>此頁只測試份量輸入與耐心提示，不會修改遊戲存檔。</p><button id="start">開啟測試餐盤</button><button id="short">測試耐心倒數至零</button><p id="status" role="status">準備中</p></main>
+<script type="module">
+ import * as T from 'three';
+ import {createCooking} from '../js/cooking.js?v=phase7';
+ const [ingredients,data]=await Promise.all(['../data/ingredients.json','../data/game_data.json'].map(async url=>(await fetch(url)).json()));
+ const cooking=createCooking({scene:new T.Scene(),ingredients,customers:data.level2.customers,save(){},onServe(){},sound(){},getBasket:()=>['brown_rice'],onRefill(){},hasUpgrade:()=>false,getCustomerMesh:()=>null});
+ const status=document.getElementById('status');
+ document.getElementById('start').onclick=()=>{cooking.restore({plate:{brown_rice:50},task:0});cooking.open();status.textContent='餐盤已開啟'};
+ document.getElementById('short').onclick=()=>{cooking.close();cooking.restore({plate:{brown_rice:50},task:0,patienceRemaining:2,patienceLimit:60});cooking.open();status.textContent='耐心即將歸零'};
+ let last=performance.now();function frame(now){cooking.update(Math.min(.05,(now-last)/1000));last=now;requestAnimationFrame(frame)}requestAnimationFrame(frame);
+ status.textContent='測試頁已載入';
+</script></html>
