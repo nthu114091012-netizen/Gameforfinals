@@ -9,7 +9,7 @@ import {createFlow} from './game_flow.js?v=phase4b';
 import {createCustomerDirector} from './customers.js?v=phase4';
 const el=id=>document.getElementById(id);
 try{
- const [ingredients,data]=await Promise.all(['./data/ingredients.json','./data/game_data.json'].map(async path=>{const r=await fetch(path);if(!r.ok)throw new Error('資料載入失敗 '+path);return r.json()}));
+ const [ingredients,data]=await Promise.all(['./data/ingredients.json?v=phase4b','./data/game_data.json?v=phase4b'].map(async path=>{const r=await fetch(path);if(!r.ok)throw new Error('資料載入失敗 '+path);return r.json()}));
  const renderer=new T.WebGLRenderer({canvas:el('game'),antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;
  const world=createWorld(),player=createPlayer(world.scene,world.colliders),view=createCamera(),interaction=createInteraction(world.objects),clock=new T.Clock();
  const director=createCustomerDirector(world.scene,world.objects.find(o=>o.name==='晚歸的常客'));
@@ -31,6 +31,7 @@ try{
  renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),enabled=!view.cooking&&!el('dialog').open&&!level.isOpen&&['explore','cook'].includes(flow.state.phase);director.update(dt);player.update(dt,enabled);if(enabled&&player.input().lengthSq()){flow.state.position={x:player.avatar.position.x,z:player.avatar.position.z};flow.save()}view.update(dt,player.avatar.position,(el('dialog').open||level.isOpen)?new T.Vector2():player.input());const item=interaction.update(player.avatar.position,enabled);el('prompt').textContent=view.cooking?'料理工作區 · Esc 返回':item?item.name+' · 按 E 互動':'走近冰箱、書架、常客或料理吧台';renderer.render(world.scene,view.camera)});
  flow.show();
 }catch(err){el('prompt').textContent='無法啟動 3D 畫面，請確認瀏覽器支援 WebGL 並重新整理。';console.error(err)}
+
 
 
 
