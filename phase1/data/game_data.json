@@ -176,11 +176,14 @@
           "brown_rice": 200,
           "chicken": 100,
           "broccoli": 100
-        }
+        },
+        "type": "runner",
+        "theme": "巨量營養素與運動修復",
+        "story": "練球後需要足夠能量與修補肌肉的蛋白質。"
       },
       {
-        "id": "worker",
-        "name": "外食上班族・小晴",
+        "id": "engineer",
+        "name": "阿哲",
         "ranges": {
           "energy": [
             380,
@@ -208,6 +211,45 @@
           "tofu": 230,
           "spinach": 150,
           "avocado": 40
+        },
+        "type": "engineer",
+        "theme": "膳食纖維、護眼維生素 A 與優質脂質",
+        "story": "熬夜寫程式讓眼睛疲勞，想多吃蔬菜與好油脂。",
+        "requirements": {
+          "vegetables": 100,
+          "healthyFatSource": 40
+        }
+      },
+      {
+        "id": "student",
+        "type": "student",
+        "name": "小涵",
+        "theme": "鐵質、維生素 C 協同吸收與穩定供能",
+        "story": "備考需要持續供能，也希望從食材攝取鐵質；搭配維生素 C 蔬果。",
+        "ranges": {
+          "energy": [
+            420,
+            620
+          ],
+          "protein": [
+            25,
+            60
+          ],
+          "carbohydrate": [
+            35,
+            90
+          ]
+        },
+        "requirements": {
+          "ironSource": 80,
+          "vitaminCProduce": 80,
+          "complexCarbSource": 100
+        },
+        "exampleGrams": {
+          "brown_rice": 180,
+          "lean_beef": 100,
+          "spinach": 100,
+          "guava": 100
         }
       }
     ]

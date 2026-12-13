@@ -1,22 +1,26 @@
 import * as T from 'three';
-import {createWorld} from './scene.js?v=phase3';
+import {createWorld} from './scene.js?v=phase4';
 import {createPlayer} from './player.js?v=phase3';
 import {createCamera} from './camera.js?v=phase3';
-import {createInteraction} from './interact.js?v=phase3';
+import {createInteraction} from './interact.js?v=phase4';
 import {createLevel1} from './level1.js?v=phase3d';
-import {createCooking} from './cooking.js?v=phase3c';
-import {createFlow} from './game_flow.js?v=phase3b';
+import {createCooking} from './cooking.js?v=phase4';
+import {createFlow} from './game_flow.js?v=phase4';
+import {createCustomerDirector} from './customers.js?v=phase4';
 const el=id=>document.getElementById(id);
 try{
  const [ingredients,data]=await Promise.all(['./data/ingredients.json','./data/game_data.json'].map(async path=>{const r=await fetch(path);if(!r.ok)throw new Error('資料載入失敗 '+path);return r.json()}));
  const renderer=new T.WebGLRenderer({canvas:el('game'),antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;
  const world=createWorld(),player=createPlayer(world.scene,world.colliders),view=createCamera(),interaction=createInteraction(world.objects),clock=new T.Clock();
+ const director=createCustomerDirector(world.scene,world.objects.find(o=>o.name==='晚歸的常客'));
  function showInfo(title,text){el('title').textContent=title;el('text').textContent=text;el('dialog').showModal()}
- let level,cooking;const flow=createFlow(data,{onExplore(){if(flow.state.phase==='cook'&&!level.complete){level.restore({talked:true,found:data.level1.objects.filter(o=>o.kind==='clue').slice(0,3).map(o=>o.id),complete:true})}},onFinish(){leave()}});
+ let level,cooking;const flow=createFlow(data,{onExplore(){if(!director.current)director.place(data.level2.customers[Math.min(flow.state.task,2)].type);if(flow.state.phase==='cook'&&!level.complete){level.restore({talked:true,found:data.level1.objects.filter(o=>o.kind==='clue').slice(0,3).map(o=>o.id),complete:true})}},onFinish(){leave()},async onNext(index){await director.animate('enter',data.level2.customers[index].type)}});
+ if(['explore','cook'].includes(flow.state.phase))director.place(data.level2.customers[Math.min(flow.state.task,2)].type);
  level=createLevel1(data,ingredients,showInfo,{restore:flow.state.level1,onChange(s){flow.state.level1=s;flow.save()},onComplete(){flow.finishLevel1()},onWrong(){if(!flow.state.mistakes.some(m=>m.question==='小宇的主要營養素配置'))flow.state.mistakes.push({question:'小宇的主要營養素配置',answer:'醣類與蛋白質',explanation:'運動後需要能量，也需要組織修補的材料。'});flow.sound(false);flow.save()}});
- cooking=createCooking({scene:world.scene,ingredients,customers:data.level2.customers,save(){flow.state.plate=cooking.plate;flow.state.task=cooking.task;flow.save()},onServe(task,points){if(task<0){leave();flow.finishCooking()}else flow.served(points)},sound:flow.sound});cooking.restore(flow.state);if(flow.state.position)player.avatar.position.set(flow.state.position.x,0,flow.state.position.z);
+ cooking=createCooking({scene:world.scene,ingredients,customers:data.level2.customers,save(){flow.state.plate=cooking.plate;flow.state.task=cooking.task;flow.save()},async onServe(task,points){leave();await director.animate('exit');flow.served(points);flow.show()},sound:flow.sound});cooking.restore(flow.state);if(flow.state.position)player.avatar.position.set(flow.state.position.x,0,flow.state.position.z);
  function leave(){view.leave();cooking.close();el('cook').hidden=true;el('mode').textContent='食堂探索'}
  function act(){if(flow.state.phase!=='explore'&&flow.state.phase!=='cook')return;if(view.cooking||el('dialog').open||level.isOpen)return;const item=interaction.nearest;if(!item)return;
+ if(item.name==='晚歸的常客'&&flow.state.task>0){const guest=data.level2.customers[flow.state.task];showInfo(guest.name,guest.story);return}
  if(level.handle(item))return;
  if(item.kind==='cook'){view.enter();el('cook').hidden=false;el('mode').textContent='料理操作 · 俯視';cooking.open();return}
  showInfo(item.name,item.text)}
@@ -24,7 +28,7 @@ try{
  el('touchE').onclick=act;el('back').onclick=leave;el('plus').onclick=()=>view.scale(.1);el('minus').onclick=()=>view.scale(-.1);el('close').onclick=()=>el('dialog').close();
  el('game').addEventListener('wheel',e=>{if(view.cooking){e.preventDefault();view.scale(-Math.sign(e.deltaY)*.08)}},{passive:false});
  addEventListener('resize',()=>renderer.setSize(innerWidth,innerHeight));
- renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),enabled=!view.cooking&&!el('dialog').open&&!level.isOpen&&['explore','cook'].includes(flow.state.phase);player.update(dt,enabled);if(enabled&&player.input().lengthSq()){flow.state.position={x:player.avatar.position.x,z:player.avatar.position.z};flow.save()}view.update(dt,player.avatar.position,(el('dialog').open||level.isOpen)?new T.Vector2():player.input());const item=interaction.update(player.avatar.position,enabled);el('prompt').textContent=view.cooking?'料理工作區 · Esc 返回':item?item.name+' · 按 E 互動':'走近冰箱、書架、常客或料理吧台';renderer.render(world.scene,view.camera)});
+ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),enabled=!view.cooking&&!el('dialog').open&&!level.isOpen&&['explore','cook'].includes(flow.state.phase);director.update(dt);player.update(dt,enabled);if(enabled&&player.input().lengthSq()){flow.state.position={x:player.avatar.position.x,z:player.avatar.position.z};flow.save()}view.update(dt,player.avatar.position,(el('dialog').open||level.isOpen)?new T.Vector2():player.input());const item=interaction.update(player.avatar.position,enabled);el('prompt').textContent=view.cooking?'料理工作區 · Esc 返回':item?item.name+' · 按 E 互動':'走近冰箱、書架、常客或料理吧台';renderer.render(world.scene,view.camera)});
  flow.show();
 }catch(err){el('prompt').textContent='無法啟動 3D 畫面，請確認瀏覽器支援 WebGL 並重新整理。';console.error(err)}
 
