@@ -22,7 +22,8 @@ export function createCooking({scene,ingredients,customers,save,onServe,sound,ge
  function open(){if(task>=customers.length)return;panel.hidden=false;feedback='';started=Date.now();model();render()}
  function close(){panel.hidden=true}
  function restore(state){plate=state.plate||{};task=state.task||0;model()}
- return {open,close,restore,update,get busy(){return !!animation},get plate(){return plate},get task(){return task},get active(){return !panel.hidden}};
+ function prune(ids){const allowed=new Set(ids);let changed=false;for(const id of Object.keys(plate))if(!allowed.has(id)){delete plate[id];changed=true}if(changed){model();save();if(!panel.hidden)render()}}
+ return {open,close,restore,prune,update,get busy(){return !!animation},get plate(){return plate},get task(){return task},get active(){return !panel.hidden}};
 }
 
 
