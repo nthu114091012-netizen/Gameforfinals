@@ -1,5 +1,5 @@
 export function createFlow(data,{onExplore,onFinish,onNext}){
- const key='microglow-phase3-v1';let state;try{state=JSON.parse(localStorage.getItem(key))}catch{}state||={phase:'start',pre:0,post:0,score:0,served:0,task:0,plate:{},mistakes:[]};
+ const key='microglow-three-guests-v1';let state;try{state=JSON.parse(localStorage.getItem(key))}catch{}state||={phase:'start',pre:0,post:0,score:0,served:0,task:0,plate:{},mistakes:[]};
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
  const overlay=document.createElement('dialog');overlay.id='flowDialog';document.body.append(overlay);
  const audioButton=document.createElement('button');audioButton.id='audioButton';document.body.append(audioButton);let muted=false,context;
@@ -15,4 +15,5 @@ export function createFlow(data,{onExplore,onFinish,onNext}){
  }
  return {state,save,show,sound,finishLevel1(){state.phase='cook';state.score+=100;save()},served(points){state.served++;state.task=state.served;state.plate={};state.score+=points;state.phase=state.served<data.level2.customers.length?'between':'post';save()},finishCooking(){state.phase='post';save();show()}};
 }
+
 

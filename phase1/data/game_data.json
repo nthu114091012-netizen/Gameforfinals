@@ -216,7 +216,6 @@
         "theme": "膳食纖維、護眼維生素 A 與優質脂質",
         "story": "熬夜寫程式讓眼睛疲勞，想多吃蔬菜與好油脂。",
         "requirements": {
-          "vegetables": 100,
           "healthyFatSource": 40
         }
       },
