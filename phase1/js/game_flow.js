@@ -1,5 +1,5 @@
-export function createFlow(data,{onExplore,onFinish,onNext}){
- const key='microglow-fridge-v1';let state;try{state=JSON.parse(localStorage.getItem(key))}catch{}state||={phase:'start',pre:0,post:0,score:0,served:0,task:0,plate:{},mistakes:[]};
+export function createFlow(data,{onExplore,onFinish,onNext,onBetween}){
+ const key='microglow-economy-v1';let state;try{state=JSON.parse(localStorage.getItem(key))}catch{}state||={phase:'start',pre:0,post:0,score:0,served:0,task:0,plate:{},mistakes:[]};
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
  const overlay=document.createElement('dialog');overlay.id='flowDialog';document.body.append(overlay);
  const audioButton=document.createElement('button');audioButton.id='audioButton';document.body.append(audioButton);let muted=false,context;
@@ -7,7 +7,7 @@ export function createFlow(data,{onExplore,onFinish,onNext}){
  audioButton.onclick=()=>{muted=!muted;audioButton.textContent=muted?'音效：關':'音效：開'};audioButton.textContent='音效：開';
  const add=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;overlay.append(n);return n};
  const reset=()=>{if(confirm('清除目前進度並從前測重新開始？')){localStorage.removeItem(key);location.reload()}};
- function show(){overlay.replaceChildren();if(state.phase==='explore'||state.phase==='cook'){overlay.close();onExplore();return}if(!overlay.open)overlay.showModal();
+ function show(){overlay.replaceChildren();if(state.phase==='explore'||state.phase==='cook'){overlay.close();onExplore();return}if(state.phase==='between'&&onBetween?.(state.served)){overlay.close();return}if(!overlay.open)overlay.showModal();
  if(state.phase==='start'){add('h2','微光深夜食堂');add('p','與常客交談、尋找營養線索，為三位客人配置各具特色的餐點。全程不限時。');add('button','開始營業').onclick=()=>{state.phase='pre';save();show()};add('button','清除紀錄重新開始').onclick=reset;return}
  if(state.phase==='between'){add('h2',`【第 ${state.served} 關完成】`);add('p',`${data.level2.customers[state.served-1].name} 已滿意離店。下一位客人正等著進店。`);const next=add('button','迎接下一位客人');next.onclick=async()=>{next.disabled=true;overlay.close();await onNext(state.served);state.phase='cook';save();show()};add('button','清除紀錄重新開始').onclick=reset;return}
  if(state.phase==='result'){add('h2','深夜學習成果');const gain=(state.postCorrect||0)-(state.preCorrect||0);add('p',`前測 ${state.preCorrect||0}/3　→　後測 ${state.postCorrect||0}/3　進步 ${gain>=0?'+':''}${gain} 題`);add('p',`總積分：${state.score}`);add('h3','錯題筆記本');if(!state.mistakes.length)add('p','沒有錯題，做得很好！');for(const m of state.mistakes)add('p',`${m.question}　正確答案：${m.answer}。${m.explanation}`);add('button','清除紀錄重新開始').onclick=reset;onFinish();return}

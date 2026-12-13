@@ -14,9 +14,9 @@ export function checkMeal(values,ranges){
 }
 export function checkRequirements(plate,requirements={}){
  const sum=ids=>ids.reduce((n,id)=>n+(plate[id]||0),0),issues=[];
- if(requirements.healthyFatSource&&sum(['salmon','avocado','nuts'])<requirements.healthyFatSource)issues.push('好油脂食材不足：看看魚、酪梨或堅果。');
- if(requirements.ironSource&&sum(['lean_beef','spinach'])<requirements.ironSource)issues.push('含鐵食材不足：考慮瘦牛肉或菠菜。');
- if(requirements.vitaminCProduce&&sum(['guava','broccoli'])<requirements.vitaminCProduce)issues.push('維生素 C 蔬果不足：考慮芭樂或花椰菜。');
+ if(requirements.healthyFatSource&&sum(['salmon','avocado','nuts','walnuts'])<requirements.healthyFatSource)issues.push('好油脂食材不足：看看魚、酪梨或堅果。');
+ if(requirements.ironSource&&sum(['lean_beef','garlic_beef','spinach'])<requirements.ironSource)issues.push('含鐵食材不足：考慮瘦牛肉或菠菜。');
+ if(requirements.vitaminCProduce&&sum(['guava','gold_kiwi','broccoli'])<requirements.vitaminCProduce)issues.push('維生素 C 蔬果不足：考慮芭樂或花椰菜。');
  if(requirements.complexCarbSource&&sum(['brown_rice','sweet_potato'])<requirements.complexCarbSource)issues.push('複合醣類主食不足：看看糙米飯或地瓜。');
  return issues;
 }

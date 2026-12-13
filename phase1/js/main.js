@@ -1,14 +1,16 @@
 import * as T from 'three';
-import {createWorld} from './scene.js?v=phase4';
+import {createWorld} from './scene.js?v=phase6';
 import {createPlayer} from './player.js?v=phase3';
 import {createCamera} from './camera.js?v=phase3';
 import {createInteraction} from './interact.js?v=phase4';
 import {createLevel1} from './level1.js?v=phase5';
-import {createCooking} from './cooking.js?v=phase5b';
+import {createCooking} from './cooking.js?v=phase6';
 import {createFridge} from './fridge.js?v=phase5';
 import {createBooks} from './books.js?v=phase5';
-import {createFlow} from './game_flow.js?v=phase5';
+import {createFlow} from './game_flow.js?v=phase6';
 import {createCustomerDirector} from './customers.js?v=phase4d';
+import {createEconomy} from './economy.js?v=phase6';
+import {createEvents} from './events.js?v=phase6';
 const el=id=>document.getElementById(id);
 try{
  const [ingredients,data]=await Promise.all(['./data/ingredients.json?v=phase4b','./data/game_data.json?v=phase4b'].map(async path=>{const r=await fetch(path);if(!r.ok)throw new Error('資料載入失敗 '+path);return r.json()}));
@@ -16,26 +18,29 @@ try{
  const world=createWorld(),player=createPlayer(world.scene,world.colliders),view=createCamera(),interaction=createInteraction(world.objects),clock=new T.Clock();
  const director=createCustomerDirector(world.scene,world.objects.find(o=>o.name==='晚歸的常客'));
  function showInfo(title,text){el('title').textContent=title;el('text').textContent=text;el('dialog').showModal()}
- let level,cooking;const flow=createFlow(data,{onExplore(){if(!director.current)director.place(data.level2.customers[Math.min(flow.state.task,2)].type);if(flow.state.phase==='cook'&&!level.complete){level.restore({talked:true,found:data.level1.objects.filter(o=>o.kind==='clue').slice(0,3).map(o=>o.id),complete:true})}},onFinish(){leave()},async onNext(index){await director.animate('enter',data.level2.customers[index].type)}});
+ let level,cooking,events;const flow=createFlow(data,{onExplore(){if(!director.current)director.place(data.level2.customers[Math.min(flow.state.task,2)].type);if(flow.state.phase==='cook'&&!level.complete){level.restore({talked:true,found:data.level1.objects.filter(o=>o.kind==='clue').slice(0,3).map(o=>o.id),complete:true})}},onFinish(){leave()},async onNext(index){await director.animate('enter',data.level2.customers[index].type)},onBetween(number){return events?.open(number)}});
+ const economy=createEconomy({state:flow.state,save:flow.save,ingredients,scene:world.scene});
+ events=createEvents({state:flow.state,save:flow.save,onCorrect:economy.rewardEvent,onDone:flow.show,sound:flow.sound});
  if(['explore','cook'].includes(flow.state.phase))director.place(data.level2.customers[Math.min(flow.state.task,2)].type);
  level=createLevel1(data,ingredients,showInfo,{restore:flow.state.level1,onChange(s){flow.state.level1=s;flow.save()},onComplete(){flow.finishLevel1()},onWrong(){if(!flow.state.mistakes.some(m=>m.question==='小宇的主要營養素配置'))flow.state.mistakes.push({question:'小宇的主要營養素配置',answer:'醣類與蛋白質',explanation:'運動後需要能量，也需要組織修補的材料。'});flow.sound(false);flow.save()}});
  flow.state.basket ||= [];
  const fridge=createFridge({ingredients,getBasket:()=>flow.state.basket,onChange(ids){flow.state.basket=ids;cooking?.prune(ids);flow.save()},onCollect(){level.collect('fridge')}});
  const books=createBooks({ingredients,onRead:id=>level.markBook(id)});
- cooking=createCooking({scene:world.scene,ingredients,customers:data.level2.customers,getBasket:()=>flow.state.basket,onRefill(){leave();showInfo('返回冰箱補拿食材','從吧台走向左後方的冰箱，按 E 再選食材。原餐盤會保留。')},save(){flow.state.plate=cooking.plate;flow.state.task=cooking.task;flow.save()},async onServe(task,points){leave();await director.animate('exit');flow.served(points);flow.state.basket=[];flow.save();flow.show()},sound:flow.sound});cooking.restore(flow.state);if(flow.state.position)player.avatar.position.set(flow.state.position.x,0,flow.state.position.z);
+ cooking=createCooking({scene:world.scene,ingredients,customers:data.level2.customers,getBasket:()=>flow.state.basket,hasUpgrade:economy.has,onRefill(){leave();showInfo('返回冰箱補拿食材','從吧台走向左後方的冰箱，按 E 再選食材。原餐盤會保留。')},save(){flow.state.plate=cooking.plate;flow.state.task=cooking.task;flow.save()},async onServe(task,points){leave();await director.animate('exit');flow.served(points);economy.rewardMeal(points);flow.state.basket=[];flow.save();flow.show()},sound:flow.sound});cooking.restore(flow.state);if(flow.state.position)player.avatar.position.set(flow.state.position.x,0,flow.state.position.z);
  function leave(){if(cooking.busy)return;view.leave();cooking.close();el('cook').hidden=true;el('mode').textContent='食堂探索'}
- function act(){if(flow.state.phase!=='explore'&&flow.state.phase!=='cook')return;if(view.cooking||el('dialog').open||level.isOpen||fridge.isOpen||books.isOpen)return;const item=interaction.nearest;if(!item)return;
+ function act(){if(flow.state.phase!=='explore'&&flow.state.phase!=='cook')return;if(view.cooking||el('dialog').open||level.isOpen||fridge.isOpen||books.isOpen||economy.isOpen||events.isOpen)return;const item=interaction.nearest;if(!item)return;
+ if(item.name==='採購電腦'){economy.open();return}
  if(item.name==='冰箱'){fridge.open();return}
  if(item.name==='營養書架'){books.open();return}
  if(item.name==='晚歸的常客'&&flow.state.task>0){const guest=data.level2.customers[flow.state.task];showInfo(guest.name,guest.story);return}
  if(level.handle(item))return;
  if(item.kind==='cook'){if(!flow.state.basket.length){showInfo('請先到冰箱備料','到左後方冰箱按 E，勾選要帶去料理吧台的食材。');return}view.enter();el('cook').hidden=false;el('mode').textContent='料理操作 · 俯視';cooking.open();return}
  showInfo(item.name,item.text)}
- addEventListener('keydown',e=>{if(e.repeat)return;if(e.key.toLowerCase()==='e')act();if(e.key==='Escape'&&!level.isOpen&&!el('dialog').open)leave();if(view.cooking&&['+','='].includes(e.key))view.scale(.1);if(view.cooking&&e.key==='-')view.scale(-.1)});
+ addEventListener('keydown',e=>{if(e.repeat)return;if(e.key.toLowerCase()==='e')act();if(e.key==='Escape'&&!level.isOpen&&!el('dialog').open&&!economy.isOpen&&!events.isOpen)leave();if(view.cooking&&['+','='].includes(e.key))view.scale(.1);if(view.cooking&&e.key==='-')view.scale(-.1)});
  el('touchE').onclick=act;el('back').onclick=leave;el('plus').onclick=()=>view.scale(.1);el('minus').onclick=()=>view.scale(-.1);el('close').onclick=()=>el('dialog').close();
  el('game').addEventListener('wheel',e=>{if(view.cooking){e.preventDefault();view.scale(-Math.sign(e.deltaY)*.08)}},{passive:false});
  addEventListener('resize',()=>renderer.setSize(innerWidth,innerHeight));
- renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),enabled=!view.cooking&&!el('dialog').open&&!level.isOpen&&!fridge.isOpen&&!books.isOpen&&['explore','cook'].includes(flow.state.phase);director.update(dt);cooking.update(dt);player.update(dt,enabled);if(enabled&&player.input().lengthSq()){flow.state.position={x:player.avatar.position.x,z:player.avatar.position.z};flow.save()}view.update(dt,player.avatar.position,(el('dialog').open||level.isOpen||fridge.isOpen||books.isOpen)?new T.Vector2():player.input());const item=interaction.update(player.avatar.position,enabled);el('prompt').textContent=view.cooking?'料理工作區 · Esc 返回':item?item.name+' · 按 E 互動':'走近冰箱、書架、常客或料理吧台';renderer.render(world.scene,view.camera)});
+ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),enabled=!view.cooking&&!el('dialog').open&&!level.isOpen&&!fridge.isOpen&&!books.isOpen&&!economy.isOpen&&!events.isOpen&&['explore','cook'].includes(flow.state.phase);director.update(dt);cooking.update(dt);economy.update(dt);player.update(dt,enabled);if(enabled&&player.input().lengthSq()){flow.state.position={x:player.avatar.position.x,z:player.avatar.position.z};flow.save()}view.update(dt,player.avatar.position,(el('dialog').open||level.isOpen||fridge.isOpen||books.isOpen||economy.isOpen||events.isOpen)?new T.Vector2():player.input());const item=interaction.update(player.avatar.position,enabled);el('prompt').textContent=view.cooking?'料理工作區 · Esc 返回':item?item.name+' · 按 E 互動':'走近冰箱、書架、常客、電腦或料理吧台';renderer.render(world.scene,view.camera)});
  flow.show();
 }catch(err){el('prompt').textContent='無法啟動 3D 畫面，請確認瀏覽器支援 WebGL 並重新整理。';console.error(err)}
 
