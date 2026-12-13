@@ -8,3 +8,4 @@
 #serveToast{max-width:min(620px,88vw);width:max-content;line-height:1.45;overflow-wrap:anywhere;font-size:clamp(15px,2vw,21px)}#mealPanel .foodRow small{line-height:1.5}#flowDialog .zpdReport{max-width:540px}@media(max-width:800px){#stepGuide{top:150px}#flowDialog:has(.zpdReport){width:94vw}}
 #stepGuide{max-width:33vw}#booksDialog .bookPage{overflow-x:auto}@media(max-width:800px){#stepGuide{max-width:none}}
 @media(max-width:800px){header{top:10px;left:10px;padding:10px 15px}header p{max-width:220px;font-size:12px}h1{font-size:21px}#stepGuide{top:175px}}
+@media(max-width:650px){#stepGuide{top:205px}}
