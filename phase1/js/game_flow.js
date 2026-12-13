@@ -1,5 +1,5 @@
 export function createFlow(data,{onExplore,onFinish,onNext}){
- const key='microglow-three-guests-v1';let state;try{state=JSON.parse(localStorage.getItem(key))}catch{}state||={phase:'start',pre:0,post:0,score:0,served:0,task:0,plate:{},mistakes:[]};
+ const key='microglow-fridge-v1';let state;try{state=JSON.parse(localStorage.getItem(key))}catch{}state||={phase:'start',pre:0,post:0,score:0,served:0,task:0,plate:{},mistakes:[]};
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
  const overlay=document.createElement('dialog');overlay.id='flowDialog';document.body.append(overlay);
  const audioButton=document.createElement('button');audioButton.id='audioButton';document.body.append(audioButton);let muted=false,context;
