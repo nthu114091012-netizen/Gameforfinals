@@ -15,7 +15,7 @@ export function createCooking({scene,ingredients,customers,save,onServe,sound}){
   const bonus=Math.max(0,15-Math.floor((Date.now()-started)/1000));const meter=node('progress',undefined,panel);meter.max=15;meter.value=bonus;node('small',`快速出餐獎勵：剩餘 ${bonus} 秒 × 4；歸零後仍可繼續。`,panel);
   const serve=node('button','送餐並檢查',panel);serve.onclick=()=>{const issues=[...checkMeal(totals(plate,ingredients.items),customer.ranges),...checkRequirements(plate,customer.requirements)];if(issues.length){feedback=issues.join(' ');sound(false);render();return}const points=100+Math.max(0,15-Math.floor((Date.now()-started)/1000))*4;sound(true);celebrate();feedback=`完成！獲得 ${points} 分。`;const servedIndex=task;task++;plate={};started=Date.now();model();panel.hidden=true;onServe(servedIndex,points)};const msg=node('p',feedback,panel);msg.setAttribute('role','status');
  }
- function open(){if(task>=customers.length)return;panel.hidden=false;started=Date.now();render()}
+ function open(){if(task>=customers.length)return;panel.hidden=false;feedback='';started=Date.now();render()}
  function close(){panel.hidden=true}
  function restore(state){plate=state.plate||{};task=state.task||0;model()}
  return {open,close,restore,get plate(){return plate},get task(){return task},get active(){return !panel.hidden}};
