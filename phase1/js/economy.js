@@ -1,10 +1,10 @@
 import * as T from 'three';
 import {lifeReference} from './life_units.js?v=phase8';
 export const PRODUCTS={ingredients:[
- {id:'garlic_beef',name:'蒜香瘦牛肉',price:120,protein:29,fat:7,carbohydrate:2,life_unit_g:100,life_unit_name:'份手掌大小牛肉',tag:'高鐵蛋白'},
- {id:'gold_kiwi',name:'黃金奇異果',price:90,protein:1.2,fat:.6,carbohydrate:15,life_unit_g:100,life_unit_name:'顆黃金奇異果',tag:'高維生素 C'},
- {id:'walnuts',name:'無調味核桃',price:100,protein:15,fat:65,carbohydrate:14,life_unit_g:10,life_unit_name:'小把核桃',tag:'好油脂'}],equipment:[
- {id:'oven',name:'高效能蒸氣烤箱',price:220,tag:'料理動畫加速；出餐金幣 +20%'},
+ {id:'garlic_beef',name:'蒜香瘦牛肉',price:120,protein:29,fat:7,carbohydrate:2,life_unit_g:100,life_unit_name:'份手掌大小牛肉',tag:'高蛋白・含鐵',nutritionTags:['高蛋白','含鐵']},
+ {id:'gold_kiwi',name:'黃金奇異果',price:90,protein:1.2,fat:.6,carbohydrate:15,life_unit_g:100,life_unit_name:'顆黃金奇異果',tag:'富含維生素 C',nutritionTags:['富含維生素 C']},
+ {id:'walnuts',name:'無調味核桃',price:100,protein:15,fat:65,carbohydrate:14,life_unit_g:10,life_unit_name:'小把核桃',tag:'不飽和脂肪',nutritionTags:['不飽和脂肪'] }],equipment:[
+ {id:'oven',name:'高效能蒸氣烤箱',price:220,tag:'料理動畫加速；出餐金幣 +20%；肉類低油健康加分'},
  {id:'scale',name:'智慧營養秤',price:140,tag:'料理模式顯示營養達標提示'},
  {id:'lantern',name:'暖光招財燈籠',price:160,tag:'快速加分時間延長 5 秒'}]};
 export function createEconomy({state,save,ingredients,scene}){
