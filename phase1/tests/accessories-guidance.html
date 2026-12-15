@@ -20,13 +20,13 @@ try{
   const after=part.getWorldPosition(new T.Vector3());
   check(`${type} 移動與縮放後配件同步`,after.distanceTo(before.clone().multiplyScalar(2).add(new T.Vector3(5,0,0)))<.001);
  }
- const world=createWorld(),target=world.objects.find(item=>item.name==='冰箱'),base=target.mesh.material.emissiveIntensity;
+ const world=createWorld(),target=world.objects.find(item=>item.name==='冰箱'),base=target.mesh.material.emissive.clone(),baseIntensity=target.mesh.material.emissiveIntensity;
  world.guide.update(new T.Vector3(0,0,0),target,true,.1);
  const arrow=world.scene.getObjectByName('navigationArrow'),ring=world.scene.getObjectByName('navigationTargetRing');
  check('箭頭、文字標籤與目標光環顯示',arrow.visible&&ring.visible&&arrow.children.some(child=>child.isSprite&&child.material.map));
- check('目標發光',target.mesh.material.emissiveIntensity>base);
+ check('目標發光',target.mesh.material.emissive.equals(new T.Color('#ffd166'))&&target.mesh.material.emissiveIntensity>0);
  world.guide.update(new T.Vector3(0,0,0),null,false,.1);
- check('導引關閉後隱藏並還原發光',!arrow.visible&&!ring.visible&&target.mesh.material.emissiveIntensity===base);
+ check('導引關閉後隱藏並還原發光',!arrow.visible&&!ring.visible&&target.mesh.material.emissive.equals(base)&&target.mesh.material.emissiveIntensity===baseIntensity);
  output.textContent=checks.join('\n')+`\n全部 ${checks.length} 項通過`;
 }catch(error){output.textContent=checks.join('\n')+`\n測試失敗：${error.message}`;console.error(error)}
 </script></html>
