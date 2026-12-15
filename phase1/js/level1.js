@@ -21,7 +21,7 @@ export function createLevel1(data, ingredients, showInfo, hooks={}){
  const close=document.createElement('button');close.textContent='收起日誌 · J / Esc';close.onclick=()=>journal.close();journal.append(close)
  }
  function table(){const wrap=document.createElement('div');wrap.className='nutritionTable';const t=document.createElement('table');t.innerHTML='<caption>每 100 g 教學估值（g）</caption><thead><tr><th>食材</th><th>蛋白質</th><th>脂質</th><th>醣類</th><th>生活份量</th></tr></thead>';const body=document.createElement('tbody');for(const i of ingredients.items){const r=document.createElement('tr');for(const value of [i.name,i.protein,i.fat,i.carbohydrate,lifeReference(i)]){const cell=document.createElement('td');cell.textContent=value;r.append(cell)}body.append(r)}t.append(body);wrap.append(t);return wrap}
- function open(){if(document.querySelector('#dialog').open||document.querySelector('#fridgeDialog[open],#booksDialog[open]'))return;if(journal.open)journal.close();else {draw();journal.showModal()}}
+ function open(){if(document.querySelector('#dialog').open||document.querySelector('#fridgeDialog[open],#booksDialog[open],#orderDialog[open]'))return;if(journal.open)journal.close();else {draw();journal.showModal()}}
  toggle.onclick=open;addEventListener('keydown',e=>{if(e.repeat)return;if(e.key.toLowerCase()==='j'){e.preventDefault();open()}});
  function handle(item){
  if(item.kind==='cook'&&!complete){showInfo('料理吧台尚未開放','先與常客交談並蒐集至少三條線索，再到任務日誌確認需求。');return true}

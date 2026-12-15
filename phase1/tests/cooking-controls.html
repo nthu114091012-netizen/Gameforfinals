@@ -1,16 +1,17 @@
 <!doctype html>
 <html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>料理控制測試</title>
-<link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../phase3.css?v=phase13">
+<link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../phase3.css?v=phase14">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
-<main style="padding:20px;max-width:480px;background:#faf8ff;color:#231942"><h1>料理控制測試</h1><p>此頁只測試份量輸入、三關提示與耐心提示，不會修改遊戲存檔。</p><button id="start">第 1 關高鷹架</button><button id="medium">第 2 關中鷹架</button><button id="low">第 3 關低鷹架</button><button id="short">測試耐心倒數至零</button><button id="pause">暫停倒數</button><button id="resume">恢復倒數</button><p id="status" role="status">準備中</p></main>
+<main style="padding:20px;max-width:480px;background:#faf8ff;color:#231942"><h1>料理控制測試</h1><p>此頁只測試份量輸入、三關提示與耐心提示，不會修改遊戲存檔。</p><button id="easy">簡單 150 秒</button><button id="hard">困難 90 秒</button><button id="start">第 1 關高鷹架</button><button id="medium">第 2 關中鷹架</button><button id="low">第 3 關低鷹架</button><button id="short">測試耐心倒數至零</button><button id="pause">暫停倒數</button><button id="resume">恢復倒數</button><p id="status" role="status">準備中</p></main>
 <script type="module">
  import * as T from 'three';
- import {createCooking} from '../js/cooking.js?v=phase13';
+ import {createCooking} from '../js/cooking.js?v=phase14';
  const [ingredients,data]=await Promise.all(['../data/ingredients.json?v=phase8','../data/game_data.json?v=phase8'].map(async url=>(await fetch(url)).json()));
- const cookingLid=new T.Group();const cooking=createCooking({scene:new T.Scene(),cookingLid,ingredients,customers:data.level2.customers,save(){},onServe(){},sound(){},getBasket:()=>['brown_rice'],onRefill(){},hasUpgrade:()=>false,getCustomerMesh:()=>null});
+ let difficulty='easy';const cookingLid=new T.Group();const cooking=createCooking({scene:new T.Scene(),cookingLid,ingredients,customers:data.level2.customers,save(){},onServe(){},sound(){},getBasket:()=>['brown_rice'],getDifficulty:()=>difficulty,onRefill(){},hasUpgrade:()=>false,getCustomerMesh:()=>null});
  const status=document.getElementById('status');
  for(const [id,task] of [['start',0],['medium',1],['low',2]])document.getElementById(id).onclick=()=>{cooking.close();cooking.restore({plate:{brown_rice:50},task});cooking.open();status.textContent=`第 ${task+1} 關已開啟`};
- document.getElementById('short').onclick=()=>{cooking.close();cooking.restore({plate:{brown_rice:50},task:0,patienceRemaining:2,patienceLimit:120});cooking.open();status.textContent='耐心即將歸零'};
+ for(const id of ['easy','hard'])document.getElementById(id).onclick=()=>{difficulty=id;cooking.close();cooking.restore({plate:{brown_rice:50},task:0});cooking.open();status.textContent=`${id}：${cooking.patienceLimit} 秒`};
+ document.getElementById('short').onclick=()=>{cooking.close();cooking.restore({plate:{brown_rice:50},task:0,patienceRemaining:2,patienceLimit:difficulty==='easy'?150:90});cooking.open();status.textContent='耐心即將歸零'};
  document.getElementById('pause').onclick=()=>{cooking.pauseTimer();status.textContent=`倒數已暫停：${Math.ceil(cooking.patienceRemaining)} 秒`};
  document.getElementById('resume').onclick=()=>{cooking.resumeTimer();status.textContent='倒數已恢復'};
  let last=performance.now();function frame(now){cooking.update(Math.min(.05,(now-last)/1000));last=now;requestAnimationFrame(frame)}requestAnimationFrame(frame);

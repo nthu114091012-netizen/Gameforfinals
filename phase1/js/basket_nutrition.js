@@ -1,7 +1,6 @@
 import {totals} from './nutrition.js?v=phase4';
 import {MEAL_GROUPS} from './meal_mechanics.js?v=phase12';
 
-export const BEGINNER_CUSTOMER_LIMIT = 2;
 export const MEAL_ENERGY_REFERENCE = [500, 700];
 const TARGET_SERVINGS = {vegetables: 2, protein: 1, staple: 1};
 
