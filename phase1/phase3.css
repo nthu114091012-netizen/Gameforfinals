@@ -10,3 +10,4 @@
 @media(max-width:800px){header{top:10px;left:10px;padding:10px 15px}header p{max-width:220px;font-size:12px}h1{font-size:21px}#stepGuide{top:175px}}
 @media(max-width:650px){#stepGuide{top:205px}}
 #journalButton{top:auto;height:auto}@media(max-width:800px){#journalButton{bottom:190px}}
+#mealPanel[hidden],#cookingStage[hidden]{display:none!important}#cookingStage{position:absolute;z-index:8;left:50%;bottom:11%;transform:translateX(-50%);padding:10px 18px;border:2px solid #ffd166;border-radius:999px;background:#231942e8;color:#ffd166;font-weight:700;pointer-events:none;box-shadow:0 6px 24px #23194277}

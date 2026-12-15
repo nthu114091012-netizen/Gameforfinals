@@ -24,7 +24,7 @@ export function createWorld(){
  interact(bar,'料理吧台',[0,0,-.95],'進入俯視料理工作區。','cook');
  for(let i=0;i<3;i++){const plate=new T.Mesh(new T.CylinderGeometry(.37,.33,.07,32),new T.MeshStandardMaterial({color:'#faf8ff'}));plate.position.set(-1.3+i*1.3,1.5,-2);root.add(plate)}
  const board=box('木質砧板',-2.45,1.52,-2,.82,.055,.58,'#b9875c');board.material.roughness=.86;box('菜刀金屬刀身',-2.52,1.58,-2.12,.52,.035,.14,'#c8d2d9');box('菜刀深色刀柄',-2.13,1.58,-2.12,.3,.055,.11,'#352b43');
- const soupPot=new T.Group();soupPot.position.set(2.55,1.57,-2);root.add(soupPot);const potBody=new T.Mesh(new T.CylinderGeometry(.32,.28,.28,16),new T.MeshStandardMaterial({color:'#8c929d',metalness:.55,roughness:.38}));potBody.position.y=.13;soupPot.add(potBody);const potLid=new T.Mesh(new T.CylinderGeometry(.34,.34,.045,16),new T.MeshStandardMaterial({color:'#c6ccd2',metalness:.5,roughness:.4}));potLid.position.y=.29;soupPot.add(potLid);box('湯鍋蓋把',0,.34,0,.13,.07,.13,'#352b43',false,soupPot);
+ const soupPot=new T.Group();soupPot.position.set(2.55,1.57,-2);root.add(soupPot);const potBody=new T.Mesh(new T.CylinderGeometry(.32,.28,.28,16),new T.MeshStandardMaterial({color:'#8c929d',metalness:.55,roughness:.38}));potBody.position.y=.13;soupPot.add(potBody);const cookingLid=new T.Group();soupPot.add(cookingLid);const potLid=new T.Mesh(new T.CylinderGeometry(.34,.34,.045,16),new T.MeshStandardMaterial({color:'#c6ccd2',metalness:.5,roughness:.4}));potLid.position.y=.29;cookingLid.add(potLid);box('湯鍋蓋把',0,.34,0,.13,.07,.13,'#352b43',false,cookingLid);
  for(const [i,color] of ['#e9d6a8','#b87973','#85a27f'].entries()){const jar=new T.Mesh(new T.CylinderGeometry(.1,.11,.26,10),new T.MeshStandardMaterial({color,roughness:.55}));jar.position.set(2.9+i*.21,1.59,-2.55);root.add(jar);const cap=new T.Mesh(new T.CylinderGeometry(.115,.115,.05,10),new T.MeshStandardMaterial({color:'#5a4055'}));cap.position.set(jar.position.x,1.75,jar.position.z);root.add(cap)}
  const fridge=box('冰箱',-7,1.25,-6.5,1.7,2.5,1.6,'#c6e2dd',true);box('冰箱把手',-6.4,1.4,-5.65,.08,.6,.08,'#74578f');interact(fridge,'冰箱',[-7,0,-5.5],'冷藏櫃已就緒，後續階段可在這裡選取食材。');
  const computer=box('採購電腦底座',1.5,.48,-5.8,1.05,.95,.62,'#695278',true);const screen=box('發光採購電腦',1.5,1.15,-5.8,.78,.68,.12,'#392450',true);screen.material.emissive=new T.Color('#b56cff');screen.material.emissiveIntensity=.42;box('螢幕畫面',1.5,1.15,-5.71,.64,.49,.02,'#b56cff');box('鍵盤',1.5,1.02,-5.36,.66,.04,.25,'#e4d4f0');interact(screen,'採購電腦',[1.5,0,-4.8],'開啟深夜食堂採購網。');
@@ -44,6 +44,6 @@ export function createWorld(){
  // Registered fallback furniture stays as the interaction/collision contract.
  const b=new T.Box3().setFromObject(gltf.scene);if(!b.isEmpty()){const s=b.getSize(new T.Vector3()),scale=16/Math.max(s.x,s.z,1);gltf.scene.scale.setScalar(scale);const c=b.getCenter(new T.Vector3());gltf.scene.position.set(-c.x*scale,-b.min.y*scale,-c.z*scale);gltf.scene.visible=true}
  }catch{console.info('模型未能載入，已使用完整幾何食堂。')}}
- loadModel();return {scene,colliders,objects,root,door,guide};
+ loadModel();return {scene,colliders,objects,root,door,guide,cookingLid};
 }
 
