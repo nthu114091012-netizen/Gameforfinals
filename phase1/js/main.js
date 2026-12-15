@@ -4,14 +4,14 @@ import {createPlayer} from './player.js?v=phase3';
 import {createCamera} from './camera.js?v=phase7b';
 import {createInteraction} from './interact.js?v=phase11';
 import {createLevel1} from './level1.js?v=phase8';
-import {createCooking} from './cooking.js?v=phase12';
-import {createFridge} from './fridge.js?v=phase12';
+import {createCooking} from './cooking.js?v=phase13';
+import {createFridge} from './fridge.js?v=phase13';
 import {createBooks} from './books.js?v=phase8';
 import {createFlow} from './game_flow.js?v=phase12';
 import {createCustomerDirector} from './customers.js?v=phase10';
 import {createEconomy} from './economy.js?v=phase12';
 import {createEvents} from './events.js?v=phase6';
-import {createEatingOut} from './eating_out.js?v=phase11';
+import {createEatingOut} from './eating_out.js?v=phase13';
 const el=id=>document.getElementById(id);
 try{
  const [ingredients,data,eatingOutData]=await Promise.all(['./data/ingredients.json?v=phase8','./data/game_data.json?v=phase8','./data/eating_out.json?v=phase11'].map(async path=>{const r=await fetch(path);if(!r.ok)throw new Error('資料載入失敗 '+path);return r.json()}));
@@ -25,9 +25,9 @@ try{
  if(['explore','cook'].includes(flow.state.phase))director.place(data.level2.customers[Math.min(flow.state.task,2)].type);
  level=createLevel1(data,ingredients,showInfo,{restore:flow.state.level1,onChange(s){flow.state.level1=s;flow.save()},onComplete(){flow.finishLevel1()},onWrong(){if(!flow.state.mistakes.some(m=>m.question==='小宇的主要營養素配置'))flow.state.mistakes.push({question:'小宇的主要營養素配置',answer:'醣類與蛋白質',explanation:'運動後需要能量，也需要組織修補的材料。'});flow.sound(false);flow.save()}});
  flow.state.basket ||= [];
- const fridge=createFridge({ingredients,getBasket:()=>flow.state.basket,onChange(ids){flow.state.basket=ids;cooking?.prune(ids);flow.save()},onCollect(){level.collect('fridge')}});
+ const fridge=createFridge({ingredients,getBasket:()=>flow.state.basket,getCustomerIndex:()=>flow.state.served,onHintOpen(){cooking?.pauseTimer();eatingOut.openGuide()},onChange(ids){flow.state.basket=ids;cooking?.prune(ids);flow.save()},onCollect(){level.collect('fridge')}});
  const books=createBooks({ingredients,onRead:id=>level.markBook(id)});
- const eatingOut=createEatingOut(eatingOutData);
+ const eatingOut=createEatingOut(eatingOutData,{onGuideClose(){cooking?.resumeTimer()}});
  cooking=createCooking({scene:world.scene,cookingLid:world.cookingLid,ingredients,customers:data.level2.customers,getBasket:()=>flow.state.basket,getCustomerMesh:()=>director.current,hasUpgrade:economy.has,onRefill(){leave();showInfo('返回冰箱補拿食材','從吧台走向左後方的冰箱，按 E 再選食材。原餐盤會保留。')},save(){flow.state.plate=cooking.plate;flow.state.task=cooking.task;flow.state.cookware=cooking.cookware;flow.state.patienceRemaining=cooking.patienceRemaining;flow.state.patienceLimit=cooking.patienceLimit;flow.state.cookingAttempts=cooking.attempts;flow.state.cookingHints=cooking.hintsUsed;flow.save()},async onServe(task,points,patienceExpired,reward){flow.state.cookingAttempts=cooking.attempts;flow.state.cookingHints=cooking.hintsUsed;flow.save();leave();view.focusDoor(true);try{await director.animate('exit')}finally{view.focusDoor(false)}flow.served(points,reward);economy.rewardMeal(reward?.basePoints??points,patienceExpired);flow.state.basket=[];flow.state.patienceRemaining=null;flow.save();flow.show()},sound:flow.sound});cooking.restore(flow.state);if(flow.state.position)player.avatar.position.set(flow.state.position.x,0,flow.state.position.z);
  const stepHud=document.createElement('div');stepHud.id='stepGuide';document.body.append(stepHud);
  function currentGuide(){if(!['explore','cook'].includes(flow.state.phase))return null;if(view.cooking)return {label:'步驟 3：調整餐盤份量並送餐',target:null};if(!level.complete){if(!level.talked)return {label:'步驟 1：前往右側座位，與小宇對話',target:world.objects.find(o=>o.name==='晚歸的常客')};if(level.found.length<data.level1.requiredClues){const unseen=data.level1.objects.filter(o=>o.kind==='clue'&&!level.found.includes(o.id)).map(c=>world.objects.find(o=>o.name===c.sceneName)).filter(Boolean);unseen.sort((a,b)=>a.point.distanceTo(player.avatar.position)-b.point.distanceTo(player.avatar.position));return {label:`步驟 2：探索營養線索（${level.found.length}/${data.level1.requiredClues}）`,target:unseen[0]}}return {label:'步驟 3：按 J 開任務日誌，確認營養需求',target:null}}if(!flow.state.basket.length)return {label:`第 ${flow.state.task+1} 位客人｜步驟 1：前往冰箱拿食材`,target:world.objects.find(o=>o.name==='冰箱')};return {label:`第 ${flow.state.task+1} 位客人｜步驟 2：前往料理吧台`,target:world.objects.find(o=>o.name==='料理吧台')}}

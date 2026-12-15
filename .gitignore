@@ -13,3 +13,15 @@ Blender/*.tmp
 
 # Local process diagnostics
 Godot/serve-error.log
+
+# Keep credentials and local machine state out of future public commits.
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+*.secrets.json
+*.local.json
+*.log

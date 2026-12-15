@@ -1,4 +1,4 @@
-export function createEatingOut(data){
+export function createEatingOut(data,{onGuideClose}={}){
  const dialog=document.createElement('dialog');dialog.id='eatingOutDialog';dialog.setAttribute('aria-label','營養師推薦外食菜單');document.body.append(dialog);
  const helperButton=document.createElement('button');helperButton.id='nutritionHelperButton';helperButton.type='button';helperButton.textContent='✦ 營養小幫手';helperButton.hidden=true;document.body.append(helperButton);
  let tabIndex=0,mode='menu';
@@ -14,7 +14,7 @@ export function createEatingOut(data){
   const foods=add(content,'ol',undefined,'eatingOutFoods');menu.foods.forEach(food=>add(foods,'li',food));
   const macros=add(content,'div',undefined,'eatingOutMacros');for(const [label,value] of [['醣類',menu.carbs],['蛋白質',menu.protein],['脂質',menu.fat]]){const card=add(macros,'div');add(card,'strong',label);add(card,'span',value)}
   add(content,'p','老闆筆記｜'+menu.takeaway,'eatingOutTakeaway');note(data.estimateNote);
-  const sources=add(dialog,'div',undefined,'eatingOutSources');add(sources,'span','延伸查核：');data.sources.forEach(source=>{const link=add(sources,'a',source.label);link.href=source.url;link.target='_blank';link.rel='noopener noreferrer'});
+  const sources=add(dialog,'div',undefined,'eatingOutSources');add(sources,'span','延伸查核：');data.sources.forEach(source=>{let url;try{url=new URL(source.url);if(url.protocol!=='https:')return}catch{return}const link=add(sources,'a',source.label);link.href=url.href;link.target='_blank';link.rel='noopener noreferrer'});
  }
  function drawGuide(){
   dialog.replaceChildren();header(data.guide.title);add(dialog,'p','先抓份量，再看食物種類與實際營養標示。','eatingOutIntro');
@@ -24,6 +24,7 @@ export function createEatingOut(data){
   add(dialog,'p',data.guide.tip,'eatingOutTakeaway');add(dialog,'p',data.guide.notice,'guideNotice');
  }
  function open(nextMode){mode=nextMode;if(dialog.open)dialog.close();if(mode==='menu')drawMenu();else drawGuide();dialog.showModal()}
+ dialog.addEventListener('close',()=>{if(mode==='guide')onGuideClose?.()});
  helperButton.onclick=()=>open('guide');
  return {openMenu(){open('menu')},openGuide(){open('guide')},setAvailable(value){helperButton.hidden=!value},get isOpen(){return dialog.open},close(){dialog.close()}};
 }

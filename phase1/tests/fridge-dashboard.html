@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>冰箱營養儀表板測試</title>
+<link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../phase3.css?v=phase13"><link rel="stylesheet" href="../eating_out.css?v=phase11">
+<main style="padding:20px;max-width:560px;background:#faf8ff;color:#231942">
+ <h1>冰箱營養儀表板測試</h1><p>此頁不會修改正式遊戲的存檔。</p>
+ <button id="beginner">前兩位客人</button><button id="advanced">第三位客人</button>
+ <p id="status" role="status">載入中</p>
+</main>
+<script type="module">
+ import {createFridge} from '../js/fridge.js?v=phase13';
+ import {createEatingOut} from '../js/eating_out.js?v=phase13';
+ const [ingredients,guide]=await Promise.all(['../data/ingredients.json?v=phase8','../data/eating_out.json?v=phase11'].map(async path=>(await fetch(path)).json()));
+ let basket=[],customerIndex=0,paused=false;
+ const status=document.getElementById('status');
+ const eatingOut=createEatingOut(guide,{onGuideClose(){paused=false;status.textContent='提示已關閉，計時恢復'}});
+ const fridge=createFridge({ingredients,getBasket:()=>basket,onChange(ids){basket=ids},onCollect(){},getCustomerIndex:()=>customerIndex,onHintOpen(){paused=true;status.textContent='提示開啟，計時已暫停';eatingOut.openGuide()}});
+ document.getElementById('beginner').onclick=()=>{customerIndex=0;fridge.open();status.textContent='前兩位客人模式'};
+ document.getElementById('advanced').onclick=()=>{customerIndex=2;fridge.open();status.textContent='第三位客人模式'};
+ status.textContent='測試頁已載入';
+</script>
+</html>
