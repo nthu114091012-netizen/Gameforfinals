@@ -76,11 +76,11 @@ try{
  el('game').addEventListener('click',event=>{if(posterAt(event)){interaction.setHovered(null);eatingOut.openMenu()}else if(objectAt(event,fridgeObject)){if(!flow.state.hasTakenOrder)fridge.open();else if(fridgeObject.point.distanceTo(player.avatar.position)<=2.2)fridge.open();else el('prompt').textContent='請走近冰箱，再按 E 或點擊開啟。'}});
  el('game').addEventListener('wheel',e=>{if(view.cooking){e.preventDefault();view.scale(-Math.sign(e.deltaY)*.08)}},{passive:false});
  addEventListener('resize',()=>renderer.setSize(innerWidth,innerHeight));
- const neutralInput=new T.Vector2();let positionDirty=false,lastPositionSave=0;
+ const neutralInput=new T.Vector2();let positionDirty=false,lastPositionSave=0,modalFrameDrawn=false;
  addEventListener('pagehide',()=>{if(positionDirty)flow.save()});
  renderer.setAnimationLoop(()=>{
   const dt=Math.min(clock.getDelta(),.05);
-  const modalOpen=el('dialog').open||level.isOpen||fridge.isOpen||books.isOpen||economy.isOpen||events.isOpen||eatingOut.isOpen||orderDialog.open;
+  const modalOpen=el('flowDialog').open||el('dialog').open||level.isOpen||fridge.isOpen||books.isOpen||economy.isOpen||events.isOpen||eatingOut.isOpen||orderDialog.open;
   const enabled=!view.cooking&&!view.cinematic&&!modalOpen&&['explore','cook'].includes(flow.state.phase);
   const movement=player.input();
   world.door.update(dt);director.update(dt);cooking.update(dt);economy.update(dt);player.update(dt,enabled,movement);
@@ -99,7 +99,8 @@ try{
   world.guide.update(player.avatar.position,guidance?.target,enabled,dt);
   const promptText=view.cooking?'料理工作區 · Esc 返回':view.cinematic?'客人正在通過食堂拉門…':item?.name==='冰箱'&&!flow.state.hasTakenOrder?'請先詢問客人的餐點需求喔！':item?item.name+' · 按 E 互動':'走近冰箱、書架、常客、電腦或料理吧台';
   if(el('prompt').textContent!==promptText)el('prompt').textContent=promptText;
-  renderer.render(world.scene,view.camera)
+  if(!modalOpen||view.cinematic||cooking.busy){renderer.render(world.scene,view.camera);modalFrameDrawn=false}
+  else if(!modalFrameDrawn){renderer.render(world.scene,view.camera);modalFrameDrawn=true}
  });
  flow.show();
 }catch(err){el('prompt').textContent='無法啟動 3D 畫面，請確認瀏覽器支援 WebGL 並重新整理。';console.error(err)}
