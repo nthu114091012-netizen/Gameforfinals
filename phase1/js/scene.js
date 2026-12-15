@@ -4,7 +4,7 @@ export function createWorld(){
  const scene=new T.Scene();scene.background=new T.Color('#231942');scene.fog=new T.Fog('#231942',24,65);
  const root=new T.Group();scene.add(root);const colliders=[],objects=[];
  function box(name,x,y,z,w,h,d,color,solid=false,parent=root){
- const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,roughness:.72}));m.position.set(x,y,z);m.name=name;m.castShadow=true;m.receiveShadow=true;parent.add(m);if(solid){m.updateMatrixWorld(true);colliders.push(new T.Box3().setFromObject(m))}return m}
+ const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,roughness:.72}));m.position.set(x,y,z);m.name=name;m.castShadow=solid;m.receiveShadow=true;parent.add(m);if(solid){m.updateMatrixWorld(true);colliders.push(new T.Box3().setFromObject(m))}return m}
  function interact(mesh,name,point,text,kind='info'){objects.push({mesh,name,point:new T.Vector3(...point),text,kind})}
  box('地板',0,-.12,0,18,.24,16,'#b78d9c');for(let x=-8.5;x<9;x++)box('木地板接縫',x,.006,0,.025,.01,16,'#926a85');
  box('後牆',0,2,-8,18,4,.25,'#6d4a86',true);box('左牆',-9,1.5,0,.25,3,16,'#80628f',true);
@@ -16,7 +16,7 @@ export function createWorld(){
  for(const [x,z,h] of [[-7,18,4],[-2,18,5],[3,19,3.7],[8,18,4.6]]){box('遠景建築剪影',x,h/2,z,3.6,h,.4,'#2a293b');for(let j=0;j<3;j++)box('巷弄窗燈',x-1+j,1.8+(j%2)*.7,z-.23,.23,.28,.02,'#c09b6c')}
  const sign=box('食堂發光招牌',7.65,3.25,8.15,2.15,.55,.13,'#ffd166');sign.material.emissive=new T.Color('#ffd166');sign.material.emissiveIntensity=.8;
  box('拉門左門框',6.72,1.35,8,.15,2.7,.35,'#744e45',true);box('拉門右門框',8.68,1.35,8,.15,2.7,.35,'#744e45',true);box('拉門上框',7.7,2.67,8,2.1,.17,.35,'#744e45',true);
- const slidingDoor=box('木質滑動拉門',7.7,1.28,8,1.77,2.47,.12,'#9c6d50');box('拉門紙窗',0,.25,-.08,1.42,1.55,.03,'#eedec1',false,slidingDoor);for(const x of [-.45,0,.45])box('拉門格柵',x,.25,-.105,.055,1.6,.04,'#744e45',false,slidingDoor);const doorCollider=new T.Box3().setFromObject(slidingDoor);colliders.push(doorCollider);let doorTarget=0;const door={setOpen(open){doorTarget=open?1:0},update(dt){const targetX=7.7+doorTarget*1.9;slidingDoor.position.x+=(targetX-slidingDoor.position.x)*Math.min(1,dt*5);slidingDoor.updateMatrixWorld(true);doorCollider.setFromObject(slidingDoor)}};
+ const slidingDoor=box('木質滑動拉門',7.7,1.28,8,1.77,2.47,.12,'#9c6d50');box('拉門紙窗',0,.25,-.08,1.42,1.55,.03,'#eedec1',false,slidingDoor);for(const x of [-.45,0,.45])box('拉門格柵',x,.25,-.105,.055,1.6,.04,'#744e45',false,slidingDoor);const doorCollider=new T.Box3().setFromObject(slidingDoor);colliders.push(doorCollider);let doorTarget=0;const door={setOpen(open){doorTarget=open?1:0},update(dt){const targetX=7.7+doorTarget*1.9;if(Math.abs(targetX-slidingDoor.position.x)<.001)return;slidingDoor.position.x+=(targetX-slidingDoor.position.x)*Math.min(1,dt*5);slidingDoor.updateMatrixWorld(true);doorCollider.setFromObject(slidingDoor)}};
  box('窗框',3,2.4,-7.8,6,2.4,.18,'#d2b5c9');box('窗外夜色',3,2.4,-7.68,5.7,2.1,.05,'#1e2146');
  for(let i=0;i<9;i++){let x=.4+i*.65;box('窗外建築',x,1.8+(i%3)*.12,-7.61,.5,.8+(i%3)*.24,.05,'#473765');for(let j=0;j<3;j++)box('窗燈',x,1.6+j*.25,-7.57,.12,.1,.02,'#ffd166')}
  box('窗中柱',3,2.4,-7.5,.08,2.1,.05,'#bba0bd');
@@ -35,7 +35,7 @@ export function createWorld(){
  for(let z of [0,4]){box('客桌',5,.75,z,2.3,1.5,1.6,'#d2af9a',true);box('桌面',5,1.55,z,2.5,.12,1.8,'#edcfb7');for(let x of [3.2,6.8]){box('椅子',x,.35,z, .8,.7,.8,'#b56cff',true);box('椅背',x,.9,z+.35,.8,1,.15,'#84649c')}}
  const heatTable=box('桌面熱量表',5,1.65,0,.8,.08,.6,'#ffd166');interact(heatTable,'桌面熱量表',[5,0,1.3],'閱讀熱量換算表。');
  const guest=box('常客',6.8,1,4,.55,1,.5,'#b56cff');const head=new T.Mesh(new T.SphereGeometry(.3,20,16),new T.MeshStandardMaterial({color:'#ffdac2'}));head.position.set(6.8,1.7,4);root.add(head);guest.visible=false;head.visible=false;interact(guest,'晚歸的常客',[7.5,0,4],'……老闆，今天也辛苦了。');
- scene.add(new T.HemisphereLight('#e0cbff','#51405e',2));const sun=new T.DirectionalLight('#ffe3c0',2.5);sun.position.set(3,10,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});scene.add(sun);
+ scene.add(new T.HemisphereLight('#e0cbff','#51405e',2));const sun=new T.DirectionalLight('#ffe3c0',2.5);sun.position.set(3,10,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.02;Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});scene.add(sun);
  for(let x of [-3,0,3]){const lamp=new T.Mesh(new T.SphereGeometry(.35,20,16),new T.MeshStandardMaterial({color:'#ffd166',emissive:'#ffd166',emissiveIntensity:.7}));lamp.scale.y=1.35;lamp.position.set(x,3.6,-2);root.add(lamp);box('燈繩',x,4.25,-2,.03,.7,.03,'#3b1e6d');const light=new T.PointLight('#ffd166',14,7,2);light.position.set(x,3.1,-2);scene.add(light)}
  const arrowShape=new T.Shape();arrowShape.moveTo(0,.46);arrowShape.lineTo(-.3,-.12);arrowShape.lineTo(-.12,-.12);arrowShape.lineTo(-.12,-.42);arrowShape.lineTo(.12,-.42);arrowShape.lineTo(.12,-.12);arrowShape.lineTo(.3,-.12);arrowShape.closePath();
  const arrowGeometry=new T.ShapeGeometry(arrowShape),arrowGroup=new T.Group();arrowGroup.name='navigationArrow';scene.add(arrowGroup);
@@ -54,11 +54,11 @@ export function createWorld(){
   if(!enabled||!target){if(activeTarget)restoreTarget();return}
   if(target!==activeTarget||target.mesh!==activeMesh){restoreTarget();activeTarget=target;activeMesh=target.mesh;const seen=new Set();target.mesh.traverse(m=>{const material=m.material;if(material?.emissive&&!seen.has(material)){seen.add(material);previousMaterials.push([material,material.emissive.clone(),material.emissiveIntensity])}});setGuideLabel(labels[target.name]||'點這裡探索')}
   const pulse=(Math.sin(guideTime*4)+1)/2;
-  for(const [material] of previousMaterials){material.emissive.copy(warmGuide);material.emissiveIntensity=.12+pulse*.18}
-  targetRing.visible=true;targetRing.position.set(target.point.x,.04,target.point.z);targetRing.scale.setScalar(1+pulse*.25);targetRing.material.opacity=.25+pulse*.35;
+  for(const [material] of previousMaterials){material.emissive.copy(warmGuide);material.emissiveIntensity=.12+pulse*.08}
+  targetRing.visible=true;targetRing.position.set(target.point.x,.04,target.point.z);targetRing.scale.setScalar(1+pulse*.12);targetRing.material.opacity=.28+pulse*.14;
   const dx=target.point.x-pos.x,dz=target.point.z-pos.z,distance=Math.hypot(dx,dz);if(distance<=2.2)return;
   arrowGroup.visible=true;arrowGroup.position.set(pos.x+dx/distance*.8,0,pos.z+dz/distance*.8);arrowGroup.rotation.y=Math.atan2(-dx,-dz);
-  const bob=Math.sin(guideTime*5)*.09;arrow.position.y=.16+bob;arrowGlow.position.y=.13+bob;arrowGlow.material.opacity=.18+pulse*.25;label.position.y=.75+bob;arrowShadow.scale.setScalar(1+pulse*.12);arrowShadow.material.opacity=.12+pulse*.12;
+  const bob=Math.sin(guideTime*3)*.04;arrow.position.y=.16+bob;arrowGlow.position.y=.13+bob;arrowGlow.material.opacity=.2+pulse*.1;label.position.y=.75+bob;arrowShadow.scale.setScalar(1+pulse*.06);arrowShadow.material.opacity=.15+pulse*.06;
  }};
  // Manifest avoids a missing-model 404 on a new Pages deployment.
  async function loadModel(){try{const response=await fetch('./assets/models/diner_room.glb',{method:'HEAD'});if(!response.ok)return;

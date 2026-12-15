@@ -1,8 +1,8 @@
 import * as T from 'three';
-import {createWorld} from './scene.js?v=phase12';
-import {createPlayer} from './player.js?v=phase3';
-import {createCamera} from './camera.js?v=phase7b';
-import {createInteraction} from './interact.js?v=phase11';
+import {createWorld} from './scene.js?v=phase15';
+import {createPlayer} from './player.js?v=phase15';
+import {createCamera} from './camera.js?v=phase15';
+import {createInteraction} from './interact.js?v=phase15';
 import {createLevel1} from './level1.js?v=phase14';
 import {createCooking} from './cooking.js?v=phase14';
 import {createFridge} from './fridge.js?v=phase14';
@@ -16,7 +16,7 @@ import {createEatingOut} from './eating_out.js?v=phase13';
 const el=id=>document.getElementById(id);
 try{
  const [ingredients,data,eatingOutData]=await Promise.all(['./data/ingredients.json?v=phase8','./data/game_data.json?v=phase8','./data/eating_out.json?v=phase11'].map(async path=>{const r=await fetch(path);if(!r.ok)throw new Error('資料載入失敗 '+path);return r.json()}));
- const renderer=new T.WebGLRenderer({canvas:el('game'),antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;
+ const renderer=new T.WebGLRenderer({canvas:el('game'),antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;
  const world=createWorld(),player=createPlayer(world.scene,world.colliders),view=createCamera(),interaction=createInteraction(world.objects),clock=new T.Clock();
  const director=createCustomerDirector(world.scene,world.objects.find(o=>o.name==='晚歸的常客'),world.door);
  function showInfo(title,text){el('title').textContent=title;el('text').textContent=text;el('dialog').showModal()}
@@ -35,7 +35,27 @@ try{
  cooking=createCooking({scene:world.scene,cookingLid:world.cookingLid,ingredients,customers:data.level2.customers,getBasket:()=>flow.state.basket,getDifficulty:()=>flow.state.difficulty,getCustomerMesh:()=>director.current,hasUpgrade:economy.has,onRefill(){leave();showInfo('返回冰箱補拿食材','從吧台走向左後方的冰箱，按 E 再選食材。原餐盤會保留。')},save(){flow.state.plate=cooking.plate;flow.state.task=cooking.task;flow.state.cookware=cooking.cookware;flow.state.patienceRemaining=cooking.patienceRemaining;flow.state.patienceLimit=cooking.patienceLimit;flow.state.cookingAttempts=cooking.attempts;flow.state.cookingHints=cooking.hintsUsed;flow.save()},async onServe(task,points,patienceExpired,reward){flow.state.cookingAttempts=cooking.attempts;flow.state.cookingHints=cooking.hintsUsed;flow.save();leave();view.focusDoor(true);try{await director.animate('exit')}finally{view.focusDoor(false)}flow.served(points,reward);economy.rewardMeal(reward?.basePoints??points,patienceExpired);flow.state.basket=[];flow.state.patienceRemaining=null;flow.save();flow.show()},sound:flow.sound});cooking.restore(flow.state);if(flow.state.position)player.avatar.position.set(flow.state.position.x,0,flow.state.position.z);
  const stepHud=document.createElement('div');stepHud.id='stepGuide';document.body.append(stepHud);
  const modeBadge=document.createElement('div');modeBadge.id='modeBadge';document.body.append(modeBadge);
- function currentGuide(){if(!['explore','cook'].includes(flow.state.phase))return null;if(view.cooking)return {label:'步驟 3：調整餐盤份量並送餐',target:null};if(!level.complete){if(!level.talked)return {label:'步驟 1：前往右側座位，與小宇對話',target:world.objects.find(o=>o.name==='晚歸的常客')};if(level.found.length<data.level1.requiredClues){const unseen=data.level1.objects.filter(o=>o.kind==='clue'&&o.id!=='fridge'&&!level.found.includes(o.id)).map(c=>world.objects.find(o=>o.name===c.sceneName)).filter(Boolean);unseen.sort((a,b)=>a.point.distanceTo(player.avatar.position)-b.point.distanceTo(player.avatar.position));return {label:`步驟 2：探索營養線索（${level.found.length}/${data.level1.requiredClues}）`,target:unseen[0]}}return {label:'步驟 3：按 J 開任務日誌，確認營養需求',target:null}}if(!flow.state.hasTakenOrder)return {label:`第 ${flow.state.task+1} 位客人｜步驟 1：先詢問並確認餐點需求`,target:world.objects.find(o=>o.name==='晚歸的常客')};if(!flow.state.basket.length)return {label:`第 ${flow.state.task+1} 位客人｜步驟 2：前往冰箱拿食材`,target:world.objects.find(o=>o.name==='冰箱')};return {label:`第 ${flow.state.task+1} 位客人｜步驟 3：前往料理吧台`,target:world.objects.find(o=>o.name==='料理吧台')}}
+ const guestTarget=world.objects.find(o=>o.name==='晚歸的常客'),fridgeTarget=world.objects.find(o=>o.name==='冰箱'),counterTarget=world.objects.find(o=>o.name==='料理吧台');
+ let clueTarget=null;
+ function currentGuide(){
+  if(!['explore','cook'].includes(flow.state.phase))return null;
+  if(view.cooking)return {label:'步驟 3：調整餐盤份量並送餐',target:null};
+  if(!level.complete){
+   if(!level.talked)return {label:'步驟 1：前往右側座位，與小宇對話',target:guestTarget};
+   const found=new Set(level.found);
+   if(found.size<data.level1.requiredClues){
+    const unseen=data.level1.objects.filter(o=>o.kind==='clue'&&o.id!=='fridge'&&!found.has(o.id)).map(c=>world.objects.find(o=>o.name===c.sceneName)).filter(Boolean);
+    unseen.sort((a,b)=>a.point.distanceTo(player.avatar.position)-b.point.distanceTo(player.avatar.position));
+    if(!unseen.includes(clueTarget)||clueTarget.point.distanceTo(player.avatar.position)>unseen[0].point.distanceTo(player.avatar.position)+2)clueTarget=unseen[0];
+    return {label:`步驟 2：探索營養線索（${found.size}/${data.level1.requiredClues}）`,target:clueTarget}
+   }
+   return {label:'步驟 3：按 J 開任務日誌，確認營養需求',target:null}
+  }
+  clueTarget=null;
+  if(!flow.state.hasTakenOrder)return {label:`第 ${flow.state.task+1} 位客人｜步驟 1：先詢問並確認餐點需求`,target:guestTarget};
+  if(!flow.state.basket.length)return {label:`第 ${flow.state.task+1} 位客人｜步驟 2：前往冰箱拿食材`,target:fridgeTarget};
+  return {label:`第 ${flow.state.task+1} 位客人｜步驟 3：前往料理吧台`,target:counterTarget}
+ }
  function leave(){if(cooking.busy)return;view.leave();cooking.close();el('cook').hidden=true;el('mode').textContent='食堂探索'}
  function act(){if(flow.state.phase!=='explore'&&flow.state.phase!=='cook')return;if(view.cooking||el('dialog').open||level.isOpen||fridge.isOpen||books.isOpen||economy.isOpen||events.isOpen||eatingOut.isOpen||orderDialog.open)return;const item=interaction.nearest;if(!item)return;
  if(item.kind==='menu'){eatingOut.openMenu();return}
@@ -51,12 +71,36 @@ try{
  const menuPoster=world.objects.find(o=>o.kind==='menu'),fridgeObject=world.objects.find(o=>o.name==='冰箱'),raycaster=new T.Raycaster(),mouse=new T.Vector2();
  function objectAt(event,object){if(view.cooking||eatingOut.isOpen||orderDialog.open||el('dialog').open||!['explore','cook'].includes(flow.state.phase))return false;const rect=el('game').getBoundingClientRect();mouse.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);raycaster.setFromCamera(mouse,view.camera);return !!object?.mesh&&raycaster.intersectObject(object.mesh,true).length>0}
  const posterAt=event=>objectAt(event,menuPoster);
- el('game').addEventListener('pointermove',event=>{const hover=posterAt(event);interaction.setHovered(hover?menuPoster:null);el('game').style.cursor=hover?'pointer':''});
+ el('game').addEventListener('pointermove',event=>{const hover=posterAt(event);interaction.setHovered(hover?menuPoster:null);const cursor=hover?'pointer':'';if(el('game').style.cursor!==cursor)el('game').style.cursor=cursor});
  el('game').addEventListener('pointerleave',()=>{interaction.setHovered(null);el('game').style.cursor='' });
  el('game').addEventListener('click',event=>{if(posterAt(event)){interaction.setHovered(null);eatingOut.openMenu()}else if(objectAt(event,fridgeObject)){if(!flow.state.hasTakenOrder)fridge.open();else if(fridgeObject.point.distanceTo(player.avatar.position)<=2.2)fridge.open();else el('prompt').textContent='請走近冰箱，再按 E 或點擊開啟。'}});
  el('game').addEventListener('wheel',e=>{if(view.cooking){e.preventDefault();view.scale(-Math.sign(e.deltaY)*.08)}},{passive:false});
  addEventListener('resize',()=>renderer.setSize(innerWidth,innerHeight));
- renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),enabled=!view.cooking&&!view.cinematic&&!el('dialog').open&&!level.isOpen&&!fridge.isOpen&&!books.isOpen&&!economy.isOpen&&!events.isOpen&&!eatingOut.isOpen&&!orderDialog.open&&['explore','cook'].includes(flow.state.phase);world.door.update(dt);director.update(dt);cooking.update(dt);economy.update(dt);player.update(dt,enabled);if(enabled&&player.input().lengthSq()){flow.state.position={x:player.avatar.position.x,z:player.avatar.position.z};flow.save()}view.update(dt,player.avatar.position,(el('dialog').open||level.isOpen||fridge.isOpen||books.isOpen||economy.isOpen||events.isOpen||eatingOut.isOpen||orderDialog.open)?new T.Vector2():player.input());eatingOut.setAvailable(enabled);const item=interaction.update(player.avatar.position,enabled);const guidance=currentGuide();stepHud.hidden=!guidance||!enabled;stepHud.textContent=guidance?.label||'';const modeText=difficultyConfig(flow.state.difficulty).label+'模式';if(modeBadge.textContent!==modeText)modeBadge.textContent=modeText;modeBadge.hidden=!['explore','cook','between'].includes(flow.state.phase);world.guide.update(player.avatar.position,guidance?.target,enabled,dt);el('prompt').textContent=view.cooking?'料理工作區 · Esc 返回':view.cinematic?'客人正在通過食堂拉門…':item?.name==='冰箱'&&!flow.state.hasTakenOrder?'請先詢問客人的餐點需求喔！':item?item.name+' · 按 E 互動':'走近冰箱、書架、常客、電腦或料理吧台';renderer.render(world.scene,view.camera)});
+ const neutralInput=new T.Vector2();let positionDirty=false,lastPositionSave=0;
+ addEventListener('pagehide',()=>{if(positionDirty)flow.save()});
+ renderer.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),.05);
+  const modalOpen=el('dialog').open||level.isOpen||fridge.isOpen||books.isOpen||economy.isOpen||events.isOpen||eatingOut.isOpen||orderDialog.open;
+  const enabled=!view.cooking&&!view.cinematic&&!modalOpen&&['explore','cook'].includes(flow.state.phase);
+  const movement=player.input();
+  world.door.update(dt);director.update(dt);cooking.update(dt);economy.update(dt);player.update(dt,enabled,movement);
+  if(enabled&&movement.lengthSq()){
+   flow.state.position??={x:0,z:0};flow.state.position.x=player.avatar.position.x;flow.state.position.z=player.avatar.position.z;positionDirty=true;
+  }
+  if(positionDirty&&performance.now()-lastPositionSave>=500){flow.save();positionDirty=false;lastPositionSave=performance.now()}
+  view.update(dt,player.avatar.position,modalOpen?neutralInput:movement);
+  eatingOut.setAvailable(enabled);
+  const item=interaction.update(player.avatar.position,enabled),guidance=currentGuide();
+  const hideGuide=!guidance||!enabled;
+  if(stepHud.hidden!==hideGuide)stepHud.hidden=hideGuide;
+  const guideText=guidance?.label||'';if(stepHud.textContent!==guideText)stepHud.textContent=guideText;
+  const modeText=difficultyConfig(flow.state.difficulty).label+'模式';if(modeBadge.textContent!==modeText)modeBadge.textContent=modeText;
+  const hideMode=!['explore','cook','between'].includes(flow.state.phase);if(modeBadge.hidden!==hideMode)modeBadge.hidden=hideMode;
+  world.guide.update(player.avatar.position,guidance?.target,enabled,dt);
+  const promptText=view.cooking?'料理工作區 · Esc 返回':view.cinematic?'客人正在通過食堂拉門…':item?.name==='冰箱'&&!flow.state.hasTakenOrder?'請先詢問客人的餐點需求喔！':item?item.name+' · 按 E 互動':'走近冰箱、書架、常客、電腦或料理吧台';
+  if(el('prompt').textContent!==promptText)el('prompt').textContent=promptText;
+  renderer.render(world.scene,view.camera)
+ });
  flow.show();
 }catch(err){el('prompt').textContent='無法啟動 3D 畫面，請確認瀏覽器支援 WebGL 並重新整理。';console.error(err)}
 

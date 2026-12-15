@@ -17,7 +17,7 @@ export function createPlayer(scene,colliders){
  function input(){const v=new T.Vector2(stick.x+Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),stick.y+Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup')));if(v.length()>1)v.normalize();return v}
  const bounds=new T.Box3();
  function blocked(pos){bounds.min.set(pos.x-.32,.05,pos.z-.32);bounds.max.set(pos.x+.32,1.8,pos.z+.32);return Math.abs(pos.x)>8.5||Math.abs(pos.z)>7.5||colliders.some(b=>bounds.intersectsBox(b))}
- function update(dt,enabled){const v=enabled?input():new T.Vector2();if(v.lengthSq()){phase+=dt*10;const delta=dt*3.2,steps=Math.max(1,Math.ceil(delta/.09));for(let n=0;n<steps;n++){let pos=avatar.position.clone();pos.x+=v.x*delta/steps;if(!blocked(pos))avatar.position.copy(pos);pos=avatar.position.clone();pos.z+=v.y*delta/steps;if(!blocked(pos))avatar.position.copy(pos)}avatar.rotation.y=Math.atan2(-v.x,-v.y)}
+ function update(dt,enabled,movement){const v=enabled?(movement||input()):new T.Vector2();if(v.lengthSq()){phase+=dt*10;const delta=dt*3.2,steps=Math.max(1,Math.ceil(delta/.09));for(let n=0;n<steps;n++){let pos=avatar.position.clone();pos.x+=v.x*delta/steps;if(!blocked(pos))avatar.position.copy(pos);pos=avatar.position.clone();pos.z+=v.y*delta/steps;if(!blocked(pos))avatar.position.copy(pos)}avatar.rotation.y=Math.atan2(-v.x,-v.y)}
  legs.forEach((l,i)=>l.rotation.x=v.lengthSq()?Math.sin(phase+i*Math.PI)*.25:0)}
  return {avatar,update,input};
 }
