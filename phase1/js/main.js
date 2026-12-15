@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {createWorld} from './scene.js?v=phase8';
+import {createWorld} from './scene.js?v=phase10';
 import {createPlayer} from './player.js?v=phase3';
 import {createCamera} from './camera.js?v=phase7b';
 import {createInteraction} from './interact.js?v=phase4';
@@ -8,7 +8,7 @@ import {createCooking} from './cooking.js?v=phase9';
 import {createFridge} from './fridge.js?v=phase8';
 import {createBooks} from './books.js?v=phase8';
 import {createFlow} from './game_flow.js?v=phase8';
-import {createCustomerDirector} from './customers.js?v=phase7';
+import {createCustomerDirector} from './customers.js?v=phase10';
 import {createEconomy} from './economy.js?v=phase8';
 import {createEvents} from './events.js?v=phase6';
 const el=id=>document.getElementById(id);
@@ -42,7 +42,7 @@ try{
  el('touchE').onclick=act;el('back').onclick=leave;el('plus').onclick=()=>view.scale(.1);el('minus').onclick=()=>view.scale(-.1);el('close').onclick=()=>el('dialog').close();
  el('game').addEventListener('wheel',e=>{if(view.cooking){e.preventDefault();view.scale(-Math.sign(e.deltaY)*.08)}},{passive:false});
  addEventListener('resize',()=>renderer.setSize(innerWidth,innerHeight));
- renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),enabled=!view.cooking&&!view.cinematic&&!el('dialog').open&&!level.isOpen&&!fridge.isOpen&&!books.isOpen&&!economy.isOpen&&!events.isOpen&&['explore','cook'].includes(flow.state.phase);world.door.update(dt);director.update(dt);cooking.update(dt);economy.update(dt);player.update(dt,enabled);if(enabled&&player.input().lengthSq()){flow.state.position={x:player.avatar.position.x,z:player.avatar.position.z};flow.save()}view.update(dt,player.avatar.position,(el('dialog').open||level.isOpen||fridge.isOpen||books.isOpen||economy.isOpen||events.isOpen)?new T.Vector2():player.input());const item=interaction.update(player.avatar.position,enabled);const guidance=currentGuide();stepHud.hidden=!guidance||!enabled;stepHud.textContent=guidance?.label||'';world.guide.update(player.avatar.position,guidance?.target,enabled);el('prompt').textContent=view.cooking?'料理工作區 · Esc 返回':view.cinematic?'客人正在通過食堂拉門…':item?item.name+' · 按 E 互動':'走近冰箱、書架、常客、電腦或料理吧台';renderer.render(world.scene,view.camera)});
+ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),enabled=!view.cooking&&!view.cinematic&&!el('dialog').open&&!level.isOpen&&!fridge.isOpen&&!books.isOpen&&!economy.isOpen&&!events.isOpen&&['explore','cook'].includes(flow.state.phase);world.door.update(dt);director.update(dt);cooking.update(dt);economy.update(dt);player.update(dt,enabled);if(enabled&&player.input().lengthSq()){flow.state.position={x:player.avatar.position.x,z:player.avatar.position.z};flow.save()}view.update(dt,player.avatar.position,(el('dialog').open||level.isOpen||fridge.isOpen||books.isOpen||economy.isOpen||events.isOpen)?new T.Vector2():player.input());const item=interaction.update(player.avatar.position,enabled);const guidance=currentGuide();stepHud.hidden=!guidance||!enabled;stepHud.textContent=guidance?.label||'';world.guide.update(player.avatar.position,guidance?.target,enabled,dt);el('prompt').textContent=view.cooking?'料理工作區 · Esc 返回':view.cinematic?'客人正在通過食堂拉門…':item?item.name+' · 按 E 互動':'走近冰箱、書架、常客、電腦或料理吧台';renderer.render(world.scene,view.camera)});
  flow.show();
 }catch(err){el('prompt').textContent='無法啟動 3D 畫面，請確認瀏覽器支援 WebGL 並重新整理。';console.error(err)}
 

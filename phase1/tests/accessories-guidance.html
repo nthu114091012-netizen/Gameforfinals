@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>客人與導引測試</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<main><h1>客人配件與場景導引測試</h1><pre id="result">測試中……</pre></main>
+<script type="module">
+import * as T from 'three';
+import {ACCESSORY_OFFSETS,createCustomerMesh} from '../js/customers.js?v=phase10';
+import {createWorld} from '../js/scene.js?v=phase10';
+const output=document.querySelector('#result'),checks=[];
+function check(name,ok){checks.push(`${ok?'通過':'失敗'}｜${name}`);if(!ok)throw new Error(name)}
+try{
+ for(const type of ['runner','engineer','student']){
+  const customer=createCustomerMesh(type);
+  for(const [name,{anchor}] of Object.entries(ACCESSORY_OFFSETS[type])){
+   const parts=[];customer.traverse(object=>{if(object.name===`${type}:${name}`)parts.push(object)});
+   check(`${type} ${name} 是 ${anchor} 錨點的子物件`,parts.length>0&&parts.every(part=>part.parent===customer.userData.anchors[anchor]));
+  }
+  const part=customer.getObjectByName(`${type}:${Object.keys(ACCESSORY_OFFSETS[type])[0]}`),before=part.getWorldPosition(new T.Vector3());
+  customer.position.set(5,0,0);customer.scale.setScalar(2);customer.updateMatrixWorld(true);
+  const after=part.getWorldPosition(new T.Vector3());
+  check(`${type} 移動與縮放後配件同步`,after.distanceTo(before.clone().multiplyScalar(2).add(new T.Vector3(5,0,0)))<.001);
+ }
+ const world=createWorld(),target=world.objects.find(item=>item.name==='冰箱'),base=target.mesh.material.emissiveIntensity;
+ world.guide.update(new T.Vector3(0,0,0),target,true,.1);
+ const arrow=world.scene.getObjectByName('navigationArrow'),ring=world.scene.getObjectByName('navigationTargetRing');
+ check('箭頭、文字標籤與目標光環顯示',arrow.visible&&ring.visible&&arrow.children.some(child=>child.isSprite&&child.material.map));
+ check('目標發光',target.mesh.material.emissiveIntensity>base);
+ world.guide.update(new T.Vector3(0,0,0),null,false,.1);
+ check('導引關閉後隱藏並還原發光',!arrow.visible&&!ring.visible&&target.mesh.material.emissiveIntensity===base);
+ output.textContent=checks.join('\n')+`\n全部 ${checks.length} 項通過`;
+}catch(error){output.textContent=checks.join('\n')+`\n測試失敗：${error.message}`;console.error(error)}
+</script></html>

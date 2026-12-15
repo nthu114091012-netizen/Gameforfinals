@@ -36,8 +36,29 @@ export function createWorld(){
  const guest=box('常客',6.8,1,4,.55,1,.5,'#b56cff');const head=new T.Mesh(new T.SphereGeometry(.3,20,16),new T.MeshStandardMaterial({color:'#ffdac2'}));head.position.set(6.8,1.7,4);root.add(head);guest.visible=false;head.visible=false;interact(guest,'晚歸的常客',[7.5,0,4],'……老闆，今天也辛苦了。');
  scene.add(new T.HemisphereLight('#e0cbff','#51405e',2));const sun=new T.DirectionalLight('#ffe3c0',2.5);sun.position.set(3,10,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});scene.add(sun);
  for(let x of [-3,0,3]){const lamp=new T.Mesh(new T.SphereGeometry(.35,20,16),new T.MeshStandardMaterial({color:'#ffd166',emissive:'#ffd166',emissiveIntensity:.7}));lamp.scale.y=1.35;lamp.position.set(x,3.6,-2);root.add(lamp);box('燈繩',x,4.25,-2,.03,.7,.03,'#3b1e6d');const light=new T.PointLight('#ffd166',14,7,2);light.position.set(x,3.1,-2);scene.add(light)}
- const arrowShape=new T.Shape();arrowShape.moveTo(0,.46);arrowShape.lineTo(-.3,-.12);arrowShape.lineTo(-.12,-.12);arrowShape.lineTo(-.12,-.42);arrowShape.lineTo(.12,-.42);arrowShape.lineTo(.12,-.12);arrowShape.lineTo(.3,-.12);arrowShape.closePath();const arrow=new T.Mesh(new T.ShapeGeometry(arrowShape),new T.MeshBasicMaterial({color:'#ffd166',transparent:true,opacity:.58,side:T.DoubleSide,depthWrite:false}));arrow.rotation.x=-Math.PI/2;arrow.visible=false;scene.add(arrow);const warmGuide=new T.Color('#ffd166');
- const guide={update(pos,target,enabled=true){arrow.visible=false;if(!enabled||!target)return;const dx=target.point.x-pos.x,dz=target.point.z-pos.z,distance=Math.hypot(dx,dz);if(distance<=2.2)return;target.mesh.traverse(m=>{if(m.material?.emissive){m.material.emissive.copy(warmGuide);m.material.emissiveIntensity=Math.max(m.material.emissiveIntensity,.18)}});arrow.visible=true;arrow.position.set(pos.x+dx/distance*.8,.035,pos.z+dz/distance*.8);arrow.rotation.y=Math.atan2(-dx,-dz)}};
+ const arrowShape=new T.Shape();arrowShape.moveTo(0,.46);arrowShape.lineTo(-.3,-.12);arrowShape.lineTo(-.12,-.12);arrowShape.lineTo(-.12,-.42);arrowShape.lineTo(.12,-.42);arrowShape.lineTo(.12,-.12);arrowShape.lineTo(.3,-.12);arrowShape.closePath();
+ const arrowGeometry=new T.ShapeGeometry(arrowShape),arrowGroup=new T.Group();arrowGroup.name='navigationArrow';scene.add(arrowGroup);
+ const arrowShadow=new T.Mesh(new T.CircleGeometry(.46,32),new T.MeshBasicMaterial({color:'#ffd166',transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide}));arrowShadow.rotation.x=-Math.PI/2;arrowShadow.position.y=.015;arrowGroup.add(arrowShadow);
+ const arrowGlow=new T.Mesh(arrowGeometry,new T.MeshBasicMaterial({color:'#ffd166',transparent:true,opacity:.28,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));arrowGlow.rotation.x=-Math.PI/2;arrowGlow.scale.setScalar(1.25);arrowGroup.add(arrowGlow);
+ const arrow=new T.Mesh(arrowGeometry,new T.MeshBasicMaterial({color:'#ffd166',transparent:true,opacity:.94,depthWrite:false,side:T.DoubleSide}));arrow.rotation.x=-Math.PI/2;arrowGroup.add(arrow);
+ const label=new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false,depthTest:false}));label.scale.set(2,.5,1);arrowGroup.add(label);
+ const targetRing=new T.Mesh(new T.RingGeometry(.57,.72,40),new T.MeshBasicMaterial({color:'#ffd166',transparent:true,opacity:.5,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));targetRing.name='navigationTargetRing';targetRing.rotation.x=-Math.PI/2;scene.add(targetRing);
+ arrowGroup.visible=false;targetRing.visible=false;
+ const warmGuide=new T.Color('#ffd166'),labels={'晚歸的常客':'與客人對話','冰箱':'前往冰箱','料理吧台':'前往廚房','營養書架':'閱讀營養書架','牆上圖表':'點這裡探索','桌面熱量表':'查看熱量表'};
+ let guideTime=0,activeTarget=null,activeMesh=null,previousMaterials=[],activeLabel='';
+ function setGuideLabel(value){if(value===activeLabel)return;activeLabel=value;const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#231942';ctx.fillRect(8,18,496,92);ctx.strokeStyle='#ffd166';ctx.lineWidth=5;ctx.strokeRect(8,18,496,92);ctx.fillStyle='#ffd166';ctx.font='bold 47px "jf open 粉圓", "Microsoft JhengHei", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(value,256,64);label.material.map?.dispose();label.material.map=new T.CanvasTexture(canvas);label.material.needsUpdate=true}
+ function restoreTarget(){for(const [material,color,intensity] of previousMaterials){material.emissive.copy(color);material.emissiveIntensity=intensity}previousMaterials=[];activeTarget=null;activeMesh=null}
+ const guide={update(pos,target,enabled=true,dt=0){
+  guideTime+=dt;arrowGroup.visible=false;targetRing.visible=false;
+  if(!enabled||!target){if(activeTarget)restoreTarget();return}
+  if(target!==activeTarget||target.mesh!==activeMesh){restoreTarget();activeTarget=target;activeMesh=target.mesh;const seen=new Set();target.mesh.traverse(m=>{const material=m.material;if(material?.emissive&&!seen.has(material)){seen.add(material);previousMaterials.push([material,material.emissive.clone(),material.emissiveIntensity])}});setGuideLabel(labels[target.name]||'點這裡探索')}
+  const pulse=(Math.sin(guideTime*4)+1)/2;
+  for(const [material] of previousMaterials){material.emissive.copy(warmGuide);material.emissiveIntensity=.12+pulse*.18}
+  targetRing.visible=true;targetRing.position.set(target.point.x,.04,target.point.z);targetRing.scale.setScalar(1+pulse*.25);targetRing.material.opacity=.25+pulse*.35;
+  const dx=target.point.x-pos.x,dz=target.point.z-pos.z,distance=Math.hypot(dx,dz);if(distance<=2.2)return;
+  arrowGroup.visible=true;arrowGroup.position.set(pos.x+dx/distance*.8,0,pos.z+dz/distance*.8);arrowGroup.rotation.y=Math.atan2(-dx,-dz);
+  const bob=Math.sin(guideTime*5)*.09;arrow.position.y=.16+bob;arrowGlow.position.y=.13+bob;arrowGlow.material.opacity=.18+pulse*.25;label.position.y=.75+bob;arrowShadow.scale.setScalar(1+pulse*.12);arrowShadow.material.opacity=.12+pulse*.12;
+ }};
  // Manifest avoids a missing-model 404 on a new Pages deployment.
  async function loadModel(){try{const response=await fetch('./assets/models/diner_room.glb',{method:'HEAD'});if(!response.ok)return;
  const gltf=await new GLTFLoader().loadAsync('./assets/models/diner_room.glb');scene.add(gltf.scene);
